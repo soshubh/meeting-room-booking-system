@@ -7,7 +7,7 @@ type AuditPayload = {
   entity_id: string;
   source: "WEB" | "SLACK" | "ADMIN";
   message: string;
-  metadata_json?: Record<string, any>;
+  metadata_json?: Record<string, unknown>;
 };
 
 export const createAuditLog = async ({

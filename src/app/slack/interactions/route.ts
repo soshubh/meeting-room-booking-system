@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 import { slackInteractionsHandler } from "@/lib/controllers/slack-controller";
 import { verifySlackRequest } from "@/lib/slack";
 import { errorResponse } from "@/lib/http";

@@ -49,11 +49,21 @@
       .replace(/[^a-z0-9]+/g, "-");
 
   const setMessage = (node, type, text) => {
-    node.className = `message visible ${type}`;
-    node.textContent = text;
+    if (node) {
+      node.className = `message visible ${type}`;
+      node.textContent = text;
+    }
+
+    if (window.appToast) {
+      window.appToast(type, text);
+    }
   };
 
   const clearMessage = (node) => {
+    if (!node) {
+      return;
+    }
+
     node.className = "message";
     node.textContent = "";
   };
@@ -129,7 +139,8 @@
 
   const signOut = async () => {
     const client = await ensureSupabaseClient();
-    await client.auth.signOut();
+    const result = await client.auth.signOut();
+    return result;
   };
 
   const onAuthStateChange = async (callback) => {

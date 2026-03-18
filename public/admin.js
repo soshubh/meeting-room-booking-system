@@ -1,7 +1,7 @@
 (function () {
   document.body.classList.add("auth-pending");
 
-  const { clearMessage, fetchAuthed, formatDateTime, getCurrentUser, getSession, onAuthStateChange, setMessage, signInWithSlack, signOut, statusClass } =
+  const { clearMessage, fetchAuthed, formatDateTime, getCurrentUser, getSession, onAuthStateChange, setMessage, signOut, statusClass } =
     window.appCommon;
 
   const state = {
@@ -443,8 +443,17 @@
     }
   });
   elements.logoutButton.addEventListener("click", async () => {
-    await signOut();
-    window.location.href = "/";
+    try {
+      await signOut();
+    } catch (error) {
+      setMessage(
+        elements.message,
+        "error",
+        error?.message || "Sign out failed. Redirecting anyway.",
+      );
+    } finally {
+      window.location.replace("/");
+    }
   });
 
   const init = async () => {

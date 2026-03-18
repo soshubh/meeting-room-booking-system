@@ -169,6 +169,43 @@ const assertNoOverlappingBookings = async ({
   }
 };
 
+const assertUserHasNoOverlappingBookings = async ({
+  user_id,
+  start_time,
+  end_time,
+  ignore_booking_id,
+}: {
+  user_id: string;
+  start_time: string;
+  end_time: string;
+  ignore_booking_id?: string;
+}) => {
+  let query = supabase
+    .from("bookings")
+    .select("id")
+    .eq("user_id", user_id)
+    .eq("status", "ACTIVE")
+    .lt("start_time", end_time)
+    .gt("end_time", start_time);
+
+  if (ignore_booking_id) {
+    query = query.neq("id", ignore_booking_id);
+  }
+
+  const { data, error } = await query;
+
+  if (error) {
+    throw new AppError(error.message, 500);
+  }
+
+  if (data && data.length > 0) {
+    throw new AppError(
+      "You already have a booking in this time range. Please choose another time or cancel/update your existing booking.",
+      409,
+    );
+  }
+};
+
 export const createBooking = async ({
   room_id,
   user_id,
@@ -190,6 +227,11 @@ export const createBooking = async ({
 
   await assertNoOverlappingBookings({
     room_id,
+    start_time,
+    end_time,
+  });
+  await assertUserHasNoOverlappingBookings({
+    user_id,
     start_time,
     end_time,
   });
@@ -284,6 +326,12 @@ export const updateBooking = async ({
 
   await assertNoOverlappingBookings({
     room_id: nextRoomId,
+    start_time: nextStartTime,
+    end_time: nextEndTime,
+    ignore_booking_id: booking_id,
+  });
+  await assertUserHasNoOverlappingBookings({
+    user_id: booking.user_id,
     start_time: nextStartTime,
     end_time: nextEndTime,
     ignore_booking_id: booking_id,
