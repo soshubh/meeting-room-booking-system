@@ -26,12 +26,18 @@ const getRoomFloor = (location?: string) => {
   return location;
 };
 
-export function EmployeeBookingCard({ booking, room, onEdit, onCancel }: EmployeeBookingCardProps) {
+export function EmployeeBookingCard({
+  booking,
+  room,
+  onEdit,
+  onCancel,
+}: EmployeeBookingCardProps) {
   const phase = getBookingPhase(booking);
   const showActions = phase === "ONGOING" || phase === "UPCOMING";
   const badgeLabel = phase;
   const floor = getRoomFloor(room?.location || booking.rooms?.location);
-  const amenities = room?.amenities?.map((item) => item.name).join(", ") || "None";
+  const amenities =
+    room?.amenities?.map((item) => item.name).join(", ") || "None";
   const bookedAt = formatDateTime(booking.created_at || booking.start_time);
   const sourceText = `Booked from ${sourceLabel[booking.source]} at ${bookedAt}`;
   const statusClass =
@@ -39,9 +45,9 @@ export function EmployeeBookingCard({ booking, room, onEdit, onCancel }: Employe
       ? "booking-card__status--ongoing"
       : badgeLabel === "UPCOMING"
         ? "booking-card__status--upcoming"
-      : badgeLabel === "CANCELLED"
-        ? "booking-card__status--cancelled"
-        : "booking-card__status--completed";
+        : badgeLabel === "CANCELLED"
+          ? "booking-card__status--cancelled"
+          : "booking-card__status--completed";
 
   return (
     <article className="booking-card">
@@ -53,14 +59,25 @@ export function EmployeeBookingCard({ booking, room, onEdit, onCancel }: Employe
           <div className="booking-card__room-hover">
             <span className="booking-card__hover-label">Room details</span>
             <span className="booking-card__hover-text">Floor: {floor}</span>
-            <span className="booking-card__hover-text">Amenities: {amenities}</span>
+            <span className="booking-card__hover-text">
+              Amenities: {amenities}
+            </span>
           </div>
         </div>
-        <Badge className={`booking-card__status ${statusClass}`}>{badgeLabel}</Badge>
+        <Badge className={`booking-card__status ${statusClass}`}>
+          {badgeLabel}
+        </Badge>
       </header>
 
       <div className="booking-card__time">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <svg
+          width="13"
+          height="13"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+        >
           <circle cx="12" cy="12" r="10" />
           <polyline points="12 6 12 12 16 14" />
         </svg>
@@ -75,10 +92,20 @@ export function EmployeeBookingCard({ booking, room, onEdit, onCancel }: Employe
 
       {showActions ? (
         <div className="booking-card__actions">
-          <Button variant="outline" type="button" className="rounded-full" onClick={() => onEdit(booking)}>
+          <Button
+            variant="outline"
+            type="button"
+            className="rounded-full"
+            onClick={() => onEdit(booking)}
+          >
             Edit
           </Button>
-          <Button variant="destructive" type="button" className="rounded-full" onClick={() => onCancel(booking.id)}>
+          <Button
+            variant="destructive"
+            type="button"
+            className="rounded-full"
+            onClick={() => onCancel(booking.id)}
+          >
             Cancel
           </Button>
         </div>

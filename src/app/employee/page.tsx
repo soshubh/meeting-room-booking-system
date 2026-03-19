@@ -24,7 +24,7 @@ export default function EmployeePage() {
   }
 
   return (
-    <main className="shell app-shell minimal-app">
+    <main className="shell app-shell minimal-app employee-viewport">
       <EmployeeHeader user={user} onLogout={() => void logout()} />
 
       <section className="workspace-grid employee-grid">

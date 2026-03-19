@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 
-import { EmployeeRoomCard } from "@/components/employee/EmployeeRoomCard";
+import { EmployeeRoomList } from "@/components/employee/EmployeeRoomList";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Select,
@@ -18,13 +18,16 @@ type AvailableRoomsPanelProps = {
   onBook: (roomId: string) => void;
 };
 
-type RoomFilter = "AVAILABLE" | "BOOKED" | "ACTIVE" | "INACTIVE" | "MAINTENANCE";
+type RoomFilter = "ALL" | "AVAILABLE" | "BOOKED" | "ACTIVE" | "INACTIVE" | "MAINTENANCE";
 
 export function AvailableRoomsPanel({ rooms, onBook }: AvailableRoomsPanelProps) {
-  const [filter, setFilter] = useState<RoomFilter>("AVAILABLE");
+  const [filter, setFilter] = useState<RoomFilter>("ALL");
 
   const filteredRooms = useMemo(() => {
     return rooms.filter((room) => {
+      if (filter === "ALL") {
+        return true;
+      }
       if (filter === "AVAILABLE") {
         return room.is_available;
       }
@@ -45,7 +48,7 @@ export function AvailableRoomsPanel({ rooms, onBook }: AvailableRoomsPanelProps)
   }, [filteredRooms]);
 
   return (
-    <Card className="minimal-card">
+    <Card className="minimal-card employee-rooms-panel">
       <CardHeader className="booking-panel__header">
         <CardTitle className="text-lg">Available rooms</CardTitle>
         <Select value={filter} onValueChange={(value) => setFilter(value as RoomFilter)}>
@@ -53,6 +56,7 @@ export function AvailableRoomsPanel({ rooms, onBook }: AvailableRoomsPanelProps)
             <SelectValue />
           </SelectTrigger>
           <SelectContent align="end" position="popper">
+            <SelectItem value="ALL">All</SelectItem>
             <SelectItem value="AVAILABLE">Available</SelectItem>
             <SelectItem value="BOOKED">Booked</SelectItem>
             <SelectItem value="ACTIVE">Active</SelectItem>
@@ -62,44 +66,8 @@ export function AvailableRoomsPanel({ rooms, onBook }: AvailableRoomsPanelProps)
         </Select>
       </CardHeader>
 
-      <CardContent>
-        {sortedRooms.length === 0 ? (
-          <div
-            style={{
-              padding: "32px 20px",
-              border: "1px dashed var(--line)",
-              borderRadius: 16,
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              gap: 8,
-              color: "var(--muted)",
-              background: "#fcfcfc",
-            }}
-          >
-            <svg
-              width="28"
-              height="28"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              opacity=".4"
-            >
-              <circle cx="11" cy="11" r="8" />
-              <path d="M21 21l-4.35-4.35" />
-            </svg>
-            <p className="text-sm font-medium" style={{ color: "var(--muted)" }}>
-              Pick a time range above to see rooms
-            </p>
-          </div>
-        ) : (
-          <div className="employee-room-grid cards-grid">
-            {sortedRooms.map((room) => (
-              <EmployeeRoomCard key={room.id} room={room} onBook={onBook} />
-            ))}
-          </div>
-        )}
+      <CardContent className="employee-rooms-panel__content">
+        <EmployeeRoomList rooms={sortedRooms} onBook={onBook} />
       </CardContent>
     </Card>
   );

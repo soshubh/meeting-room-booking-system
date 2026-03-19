@@ -54,7 +54,7 @@ export function EmployeeBookingsPanel({
   }, [bookings, filter]);
 
   return (
-    <Card className="minimal-card">
+    <Card className="minimal-card employee-bookings-panel">
       <CardHeader className="booking-panel__header">
         <CardTitle className="text-lg">My bookings</CardTitle>
         <Select
@@ -76,7 +76,7 @@ export function EmployeeBookingsPanel({
         </Select>
       </CardHeader>
 
-      <CardContent>
+      <CardContent className="employee-bookings-panel__content">
         {filteredBookings.length === 0 ? (
           <div className="empty-state">No bookings in this filter.</div>
         ) : (

@@ -64,19 +64,7 @@
 body {
   margin: 0;
   font-family: var(--font-sans);
-  /* Restored orange radial gradients */
-  background:
-    radial-gradient(
-      circle at top left,
-      rgba(255, 77, 0, 0.05),
-      transparent 22%
-    ),
-    radial-gradient(
-      circle at bottom right,
-      rgba(255, 77, 0, 0.03),
-      transparent 18%
-    ),
-    var(--bg);
+  background: var(--bg);
   color: var(--text);
 }
 
@@ -139,6 +127,7 @@ select {
 }
 
 .employee-navbar__brand {
+  flex: 1 1 0;
   font-size: 2rem;
   font-weight: 800;
   letter-spacing: -0.02em;
@@ -148,10 +137,10 @@ select {
 
 .employee-navbar__search-wrap {
   position: relative;
-  flex: 1;
+  flex: 0 1 760px;
   min-width: 180px;
   max-width: 760px;
-  margin: 0 auto;
+  margin: 0;
 }
 
 .employee-navbar__search-icon {
@@ -186,6 +175,11 @@ select {
 
 .employee-navbar__profile {
   position: relative;
+  flex: 1 1 0;
+  display: flex;
+  justify-content: flex-end;
+  padding-bottom: 10px;
+  margin-bottom: -10px;
 }
 
 .employee-navbar__avatar {
@@ -209,7 +203,7 @@ select {
 .employee-profile-menu {
   position: absolute;
   right: 0;
-  top: calc(100% + 10px);
+  top: 100%;
   width: 280px;
   border: 1px solid var(--line);
   border-radius: 14px;
@@ -250,6 +244,351 @@ select {
   font-size: 0.92rem;
   color: var(--muted);
   word-break: break-all;
+}
+
+.admin-shell {
+  min-height: 100vh;
+}
+
+.admin-app-sidebar {
+  background: var(--sidebar);
+}
+
+.admin-sidebar__header {
+  padding: 24px 18px 18px;
+}
+
+.admin-sidebar__brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 40px;
+}
+
+.admin-sidebar__trigger {
+  flex-shrink: 0;
+}
+
+.admin-sidebar__brand-copy {
+  display: grid;
+  gap: 2px;
+}
+
+.admin-sidebar__title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--sidebar-foreground);
+}
+
+.admin-sidebar__content {
+  padding: 14px 12px 20px;
+}
+
+.admin-sidebar__footer {
+  padding: 16px 14px 18px;
+}
+
+.admin-sidebar__identity-wrap {
+  position: relative;
+  padding-bottom: 12px;
+  margin-bottom: -12px;
+}
+
+.admin-sidebar__identity {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--sidebar-border);
+  border-radius: 16px;
+  background: var(--panel);
+  min-width: 0;
+}
+
+.admin-sidebar__identity-wrap:hover .admin-sidebar__menu,
+.admin-sidebar__identity-wrap:focus-within .admin-sidebar__menu {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.admin-sidebar__avatar {
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.admin-sidebar__identity-copy {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  overflow: hidden;
+}
+
+.admin-sidebar__identity-copy--hidden {
+  width: 0;
+  opacity: 0;
+  overflow: hidden;
+}
+
+.admin-sidebar__identity-name,
+.admin-sidebar__identity-email,
+.admin-sidebar__identity-id {
+  margin: 0;
+}
+
+.admin-sidebar__identity-name {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.admin-sidebar__identity-email,
+.admin-sidebar__identity-id {
+  font-size: 0.76rem;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.admin-sidebar__identity-id {
+  display: none;
+}
+
+.admin-sidebar__menu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--sidebar-border);
+  border-radius: 16px;
+  background: var(--panel);
+  box-shadow: none;
+  opacity: 0;
+  transform: translateY(6px);
+  pointer-events: none;
+  transition: opacity 140ms ease, transform 140ms ease;
+}
+
+.admin-sidebar__menu-button {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--text);
+  padding: 10px 12px;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.admin-sidebar__menu-button:hover {
+  background: var(--soft);
+}
+
+.admin-sidebar__menu-button--danger {
+  color: #cf3728;
+}
+
+.admin-sidebar__menu-button--danger:hover {
+  background: rgba(207, 55, 40, 0.08);
+}
+
+.admin-page {
+  min-width: 0;
+  padding: 24px;
+  display: grid;
+  gap: 24px;
+}
+
+.admin-dashboard--loading {
+  opacity: 0.88;
+}
+
+.admin-dashboard {
+  display: grid;
+  gap: 28px;
+}
+
+.admin-section {
+  display: grid;
+  gap: 18px;
+}
+
+.admin-section__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.admin-section__eyebrow {
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.admin-section__title {
+  margin: 0;
+  font-size: 1.6rem;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.admin-room-layout,
+.admin-bookings-layout {
+  display: grid;
+  grid-template-columns: minmax(320px, 380px) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.admin-room-card {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--panel);
+}
+
+.admin-room-card__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.admin-room-card__title {
+  margin: 0;
+  font-size: 1.05rem;
+  line-height: 1.1;
+}
+
+.admin-room-card__meta {
+  margin: 6px 0 0;
+  color: var(--muted);
+}
+
+.admin-room-card__stats {
+  display: grid;
+  gap: 10px;
+}
+
+.admin-room-card__stat {
+  display: grid;
+  gap: 4px;
+}
+
+.admin-room-card__stat-label {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.admin-room-card__stat-value {
+  color: var(--text);
+}
+
+.admin-room-card__actions,
+.admin-table__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.admin-table__time-cell {
+  white-space: normal;
+}
+
+.admin-table__time-cell span {
+  display: block;
+}
+
+@media (max-width: 1100px) {
+  .admin-room-layout,
+  .admin-bookings-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 960px) {
+  .admin-page {
+    padding: 18px;
+  }
+}
+
+@media (min-width: 961px) {
+  .admin-viewport {
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  .admin-dashboard {
+    height: 100%;
+    min-height: 0;
+  }
+
+  .admin-section {
+    height: 100%;
+    min-height: 0;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .admin-room-layout,
+  .admin-bookings-layout {
+    height: 100%;
+    min-height: 0;
+    align-items: stretch;
+  }
+
+  .admin-fill-card {
+    overflow: hidden;
+  }
+
+  .admin-scroll-card__content {
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #d7d7d7 transparent;
+  }
+
+  .admin-scroll-card__content::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  .admin-scroll-card__content::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .admin-scroll-card__content::-webkit-scrollbar-thumb {
+    background: #d7d7d7;
+    border-radius: 999px;
+  }
 }
 
 .minimal-kicker {
@@ -313,6 +652,17 @@ select {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
+}
+
+.admin-fill-card {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.admin-scroll-card__content {
+  min-height: 0;
 }
 
 .minimal-card {
@@ -856,6 +1206,122 @@ select {
   border-radius: 18px;
 }
 
+.room-card--employee {
+  background: var(--card);
+  border: 0.5px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  transition: border-color 0.15s ease;
+}
+
+.room-card--dimmed {
+  opacity: 0.7;
+}
+
+.room-card__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.room-card__title {
+  margin: 0 0 4px;
+  font-size: 0.9rem;
+  line-height: 1.3;
+  font-weight: 500;
+  color: var(--foreground);
+}
+
+.room-card__capacity {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.room-card__capacity-icon {
+  color: var(--muted-foreground);
+}
+
+.room-card__capacity-label {
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+}
+
+.room-card__capacity-value {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--foreground);
+}
+
+.room-card__status {
+  gap: 5px;
+  padding-inline: 9px;
+  font-size: 0.68rem;
+  font-weight: 500;
+  white-space: nowrap;
+  border: 0;
+}
+
+.room-card__status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0.8;
+  flex-shrink: 0;
+}
+
+.room-card__status--maintenance {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.room-card__status--inactive {
+  background: var(--panel-alt);
+  color: var(--muted);
+}
+
+.room-card__status--available {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.room-card__status--booked {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.room-card__amenities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.room-card__amenity {
+  font-size: 0.7rem;
+  color: var(--muted-foreground);
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--muted);
+  border: 0.5px solid var(--border);
+}
+
+.room-card__empty {
+  margin: 0;
+  font-size: 0.75rem;
+  font-style: italic;
+  color: var(--muted-foreground);
+}
+
+.room-card__action {
+  width: 100%;
+  font-size: 0.8rem;
+}
+
 .employee-room-grid .room-card header {
   margin-bottom: 0;
 }
@@ -1021,6 +1487,32 @@ select {
   flex-wrap: nowrap;
 }
 
+.employee-bookings-panel .booking-panel__header,
+.employee-rooms-panel .booking-panel__header {
+  position: relative;
+  z-index: 2;
+  background: var(--panel);
+  isolation: isolate;
+}
+
+.employee-bookings-panel .booking-panel__header::after,
+.employee-rooms-panel .booking-panel__header::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -16px;
+  height: 26px;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.96) 0%,
+    rgba(255, 255, 255, 0.88) 38%,
+    rgba(255, 255, 255, 0.55) 68%,
+    rgba(255, 255, 255, 0) 100%
+  );
+}
+
 .booking-filter-trigger {
   width: fit-content !important;
   min-width: 0 !important;
@@ -1127,6 +1619,83 @@ input.employee-navbar__search {
 
   .minimal-topbar {
     align-items: stretch;
+  }
+}
+
+@media (min-width: 961px) {
+  .employee-viewport {
+    height: 100dvh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    width: auto;
+    margin: 0;
+    padding: 24px;
+  }
+
+  .employee-viewport .employee-grid {
+    flex: 1;
+    min-height: 0;
+    align-items: stretch;
+  }
+
+  .employee-viewport .workspace-main,
+  .employee-viewport .workspace-side {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .employee-viewport .workspace-main {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .employee-bookings-panel,
+  .employee-rooms-panel {
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .employee-viewport.minimal-app {
+    padding-top: 24px;
+    padding-right: 24px;
+    padding-bottom: 24px;
+    padding-left: 24px;
+  }
+
+  .employee-viewport [data-slot="card"],
+  .employee-viewport .room-card,
+  .employee-viewport .booking-card {
+    box-shadow: none !important;
+  }
+
+  .employee-bookings-panel__content,
+  .employee-rooms-panel__content {
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #d7d7d7 transparent;
+  }
+
+  .employee-bookings-panel__content::-webkit-scrollbar,
+  .employee-rooms-panel__content::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .employee-bookings-panel__content::-webkit-scrollbar-track,
+  .employee-rooms-panel__content::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .employee-bookings-panel__content::-webkit-scrollbar-thumb,
+  .employee-rooms-panel__content::-webkit-scrollbar-thumb {
+    background: #d7d7d7;
+    border-radius: 999px;
+  }
+
+  .employee-viewport .empty-state,
+  .employee-viewport .booking-card__time {
+    background: transparent;
   }
 }
 

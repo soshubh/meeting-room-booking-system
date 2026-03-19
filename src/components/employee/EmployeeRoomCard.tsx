@@ -6,10 +6,34 @@ import type { AvailabilityRoom } from "@/lib/types/employee";
 type EmployeeRoomCardProps = {
   room: AvailabilityRoom;
   onBook: (roomId: string) => void;
+  availableUntil?: string;
 };
 
-function AvailabilityBadge({ room }: { room: AvailabilityRoom }) {
-  const isAvailable = room.is_available;
+function RoomStateBadge({ room }: { room: AvailabilityRoom }) {
+  const state =
+    room.status === "MAINTENANCE"
+      ? {
+          label: "MAINTENANCE",
+          bg: "var(--warning-soft)",
+          fg: "var(--warning)",
+        }
+      : room.status === "INACTIVE"
+        ? {
+            label: "INACTIVE",
+            bg: "var(--panel-alt)",
+            fg: "var(--muted)",
+          }
+        : room.is_available
+          ? {
+              label: "AVAILABLE",
+              bg: "var(--success-soft)",
+              fg: "var(--success)",
+            }
+          : {
+              label: "BOOKED",
+              bg: "var(--danger-soft)",
+              fg: "var(--danger)",
+            };
 
   return (
     <span
@@ -21,44 +45,20 @@ function AvailabilityBadge({ room }: { room: AvailabilityRoom }) {
         fontSize: "0.72rem",
         fontWeight: 700,
         letterSpacing: "0.04em",
-        background: isAvailable ? "var(--success-soft)" : "var(--danger-soft)",
-        color: isAvailable ? "var(--success)" : "var(--danger)",
+        background: state.bg,
+        color: state.fg,
       }}
     >
-      {isAvailable ? "AVAILABLE" : "BOOKED"}
+      {state.label}
     </span>
   );
 }
 
-function RoomStatusBadge({ status }: { status: AvailabilityRoom["status"] }) {
-  const colorByStatus: Record<AvailabilityRoom["status"], { bg: string; fg: string }> = {
-    ACTIVE: { bg: "var(--success-soft)", fg: "var(--success)" },
-    INACTIVE: { bg: "var(--panel-alt)", fg: "var(--muted)" },
-    MAINTENANCE: { bg: "var(--warning-soft)", fg: "var(--warning)" },
-  };
-
-  const colors = colorByStatus[status];
-
-  return (
-    <span
-      style={{
-        display: "inline-flex",
-        alignItems: "center",
-        padding: "4px 10px",
-        borderRadius: 999,
-        fontSize: "0.72rem",
-        fontWeight: 700,
-        letterSpacing: "0.04em",
-        background: colors.bg,
-        color: colors.fg,
-      }}
-    >
-      {status}
-    </span>
-  );
-}
-
-export function EmployeeRoomCard({ room, onBook }: EmployeeRoomCardProps) {
+export function EmployeeRoomCard({
+  room,
+  onBook,
+  availableUntil,
+}: EmployeeRoomCardProps) {
   return (
     <article
       className="room-card"
@@ -73,60 +73,33 @@ export function EmployeeRoomCard({ room, onBook }: EmployeeRoomCardProps) {
     >
       <div className="flex items-start justify-between gap-2">
         <div>
-          <h3 className="font-bold text-sm" style={{ color: "var(--text)", marginBottom: 2 }}>
+          <h3
+            className="font-bold text-sm"
+            style={{ color: "var(--text)", marginBottom: 2 }}
+          >
             {room.name}
           </h3>
-          <p className="text-xs" style={{ color: "var(--muted)" }}>
-            {room.location}
-          </p>
         </div>
-        <div className="flex flex-col items-end gap-1.5">
-          <AvailabilityBadge room={room} />
-          <RoomStatusBadge status={room.status} />
-        </div>
+        <RoomStateBadge room={room} />
       </div>
 
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "1fr 1fr",
-          gap: 6,
-        }}
-      >
+      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
         <div
           style={{
-            padding: "8px 10px",
-            borderRadius: 10,
-            background: "var(--panel-alt)",
-            border: "1px solid var(--line)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            width: "100%",
           }}
         >
           <p
-            className="text-xs font-semibold uppercase tracking-wider mb-1"
+            className="text-xs font-semibold uppercase tracking-wider"
             style={{ color: "var(--muted)" }}
           >
             Capacity
           </p>
           <p className="text-sm font-bold" style={{ color: "var(--text)" }}>
             {room.capacity}
-          </p>
-        </div>
-        <div
-          style={{
-            padding: "8px 10px",
-            borderRadius: 10,
-            background: "var(--panel-alt)",
-            border: "1px solid var(--line)",
-          }}
-        >
-          <p
-            className="text-xs font-semibold uppercase tracking-wider mb-1"
-            style={{ color: "var(--muted)" }}
-          >
-            Amenities
-          </p>
-          <p className="text-sm font-bold" style={{ color: "var(--text)" }}>
-            {room.amenities.length}
           </p>
         </div>
       </div>
@@ -141,7 +114,6 @@ export function EmployeeRoomCard({ room, onBook }: EmployeeRoomCardProps) {
                 borderRadius: 999,
                 fontSize: "0.72rem",
                 fontWeight: 600,
-                background: "var(--panel-alt)",
                 border: "1px solid var(--line)",
                 color: "var(--muted)",
               }}
@@ -152,11 +124,38 @@ export function EmployeeRoomCard({ room, onBook }: EmployeeRoomCardProps) {
         </div>
       ) : null}
 
+      {availableUntil && (
+        <p
+          style={{
+            fontSize: "0.75rem",
+            color: room.is_available ? "var(--success)" : "var(--muted)",
+            display: "flex",
+            alignItems: "center",
+            gap: 5,
+          }}
+        >
+          <span
+            style={{
+              width: 6,
+              height: 6,
+              borderRadius: "50%",
+              flexShrink: 0,
+              background: room.is_available
+                ? "var(--success)"
+                : "var(--danger)",
+              display: "inline-block",
+            }}
+          />
+          {room.is_available
+            ? `Free until ${availableUntil}`
+            : `Busy until ${availableUntil}`}
+        </p>
+      )}
+
       <Button
         type="button"
         disabled={!room.is_available}
         onClick={() => onBook(room.id)}
-        className="mt-auto w-full rounded-full font-semibold"
         variant={room.is_available ? "default" : "outline"}
       >
         {room.is_available ? "Book this room" : "Unavailable"}
@@ -164,4 +163,3 @@ export function EmployeeRoomCard({ room, onBook }: EmployeeRoomCardProps) {
     </article>
   );
 }
-

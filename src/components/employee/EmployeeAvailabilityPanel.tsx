@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -39,7 +39,7 @@ export function EmployeeAvailabilityPanel({
   onClear,
 }: EmployeeAvailabilityPanelProps) {
   const [mode, setMode] = useState<"SINGLE" | "MULTI">("SINGLE");
-  const [singleDateAutoFillEnabled, setSingleDateAutoFillEnabled] = useState(true);
+  const singleDateAutoFillEnabledRef = useRef(true);
 
   const startParts = splitDateTime(start);
   const endParts = splitDateTime(end);
@@ -60,7 +60,7 @@ export function EmployeeAvailabilityPanel({
     if (!date) {
       return;
     }
-    setSingleDateAutoFillEnabled(false);
+    singleDateAutoFillEnabledRef.current = false;
     onStartChange(mergeDateTime(date, singleStartTime));
     onEndChange(mergeDateTime(date, singleEndTime));
   };
@@ -101,22 +101,21 @@ export function EmployeeAvailabilityPanel({
 
   const handleClear = () => {
     setMode("SINGLE");
-    setSingleDateAutoFillEnabled(false);
+    singleDateAutoFillEnabledRef.current = false;
     onClear();
   };
 
   useEffect(() => {
-    if (mode !== "SINGLE" || !singleDateAutoFillEnabled || singleDate) {
+    if (mode !== "SINGLE" || !singleDateAutoFillEnabledRef.current || singleDate) {
       return;
     }
 
     const today = formatDatePart(new Date());
     onStartChange(mergeDateTime(today, singleStartTime));
     onEndChange(mergeDateTime(today, singleEndTime));
-    setSingleDateAutoFillEnabled(false);
+    singleDateAutoFillEnabledRef.current = false;
   }, [
     mode,
-    singleDateAutoFillEnabled,
     singleDate,
     singleStartTime,
     singleEndTime,
@@ -142,7 +141,7 @@ export function EmployeeAvailabilityPanel({
   }, [mode, singleDate, start, end, singleStartTime, singleEndTime, onStartChange, onEndChange]);
 
   return (
-    <Card className="minimal-card">
+    <Card className="minimal-card employee-availability-panel">
       <CardHeader className="booking-panel__header">
         <CardTitle className="text-lg">Find a room</CardTitle>
         <Select
@@ -151,7 +150,7 @@ export function EmployeeAvailabilityPanel({
             const nextMode = value as "SINGLE" | "MULTI";
             setMode(nextMode);
             if (nextMode === "SINGLE") {
-              setSingleDateAutoFillEnabled(true);
+              singleDateAutoFillEnabledRef.current = true;
             }
           }}
         >

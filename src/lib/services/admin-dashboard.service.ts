@@ -1,0 +1,68 @@
+import { fetchAuthed } from "@/lib/client-auth";
+import type {
+  AdminAmenity,
+  AdminBooking,
+  AdminRoom,
+  AdminUser,
+  AuditLog,
+} from "@/lib/types/admin";
+
+type RoomPayload = {
+  name: string;
+  location: string;
+  capacity: number;
+  status: "ACTIVE" | "INACTIVE" | "MAINTENANCE";
+  amenity_ids: string[];
+};
+
+type BookingPayload = {
+  user_id: string;
+  room_id: string;
+  start_time: string;
+  end_time: string;
+  source: "ADMIN";
+};
+
+export const adminDashboardService = {
+  getUsers: () => fetchAuthed<AdminUser[]>("/api/users"),
+
+  getAmenities: () => fetchAuthed<AdminAmenity[]>("/api/amenities"),
+
+  getRooms: () => fetchAuthed<AdminRoom[]>("/api/rooms"),
+
+  createRoom: (payload: RoomPayload) =>
+    fetchAuthed<AdminRoom>("/api/rooms", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  updateRoom: (roomId: string, payload: RoomPayload) =>
+    fetchAuthed<AdminRoom>(`/api/rooms/${roomId}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
+
+  deleteRoom: (roomId: string) =>
+    fetchAuthed(`/api/rooms/${roomId}`, { method: "DELETE" }),
+
+  getBookings: () => fetchAuthed<AdminBooking[]>("/api/admin/bookings"),
+
+  createBooking: (payload: BookingPayload) =>
+    fetchAuthed<AdminBooking>("/api/admin/bookings", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  updateBooking: (bookingId: string, payload: Omit<BookingPayload, "user_id">) =>
+    fetchAuthed<AdminBooking>(`/api/bookings/${bookingId}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
+
+  cancelBooking: (bookingId: string) =>
+    fetchAuthed<AdminBooking>(`/api/bookings/${bookingId}?source=ADMIN`, {
+      method: "DELETE",
+    }),
+
+  getLogs: () => fetchAuthed<AuditLog[]>("/api/admin/logs"),
+};
