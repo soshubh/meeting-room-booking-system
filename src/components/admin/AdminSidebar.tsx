@@ -7,6 +7,7 @@ import {
   Audit01Icon,
   Calendar01Icon,
   DashboardSquare01Icon,
+  Logout03Icon,
   Shield01Icon,
 } from "@hugeicons/core-free-icons";
 import { useMemo } from "react";
@@ -22,53 +23,56 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarTrigger,
-  useSidebar,
 } from "@/components/ui/sidebar";
 import { useAdminDashboard } from "@/hooks/use-admin-dashboard";
 
 const items = [
-  { href: "/admin", label: "Overview", icon: DashboardSquare01Icon },
-  { href: "/admin/rooms", label: "Rooms", icon: Shield01Icon },
+  { href: "/admin/overview", label: "Overview", icon: DashboardSquare01Icon },
   { href: "/admin/bookings", label: "Bookings", icon: Calendar01Icon },
+  { href: "/admin/rooms", label: "Rooms", icon: Shield01Icon },
   { href: "/admin/audit-log", label: "Audit log", icon: Audit01Icon },
 ];
 
 export function AdminSidebar() {
-  const { state } = useSidebar();
   const pathname = usePathname();
-  const { logout, refreshDashboard, refreshing, user } = useAdminDashboard();
-  const isCollapsed = state === "collapsed";
+  const { logout, user } = useAdminDashboard();
   const initials = useMemo(() => user?.name?.trim().charAt(0).toUpperCase() || "A", [user]);
+  const userName = user?.name || "Loading...";
+  const userEmail = user?.email || "";
+
+  const isActive = (href: string) =>
+    href === "/admin/overview"
+      ? pathname === "/admin" || pathname === href
+      : pathname === href;
 
   return (
-    <Sidebar className="admin-app-sidebar">
-      <SidebarHeader className="admin-sidebar__header">
-        <div className="admin-sidebar__brand">
-          <SidebarTrigger className="admin-sidebar__trigger" />
-          {!isCollapsed ? (
-            <div className="admin-sidebar__brand-copy">
-              <h2 className="admin-sidebar__title">MROS</h2>
-            </div>
-          ) : (
-            <h2 className="admin-sidebar__title">MROS</h2>
-          )}
+    <Sidebar collapsible="icon" className="a-sidebar">
+      <SidebarHeader>
+        <div className="a-sidebar__brand">
+          <h2 className="a-sidebar__title">MROS</h2>
+          <SidebarTrigger className="a-sidebar__trigger" />
         </div>
       </SidebarHeader>
 
-      <SidebarContent className="admin-sidebar__content">
+      <SidebarContent>
         <SidebarGroup>
           <SidebarGroupContent>
-            <SidebarMenu>
+            <SidebarMenu className="a-sidebar__menu">
               {items.map((item) => (
                 <SidebarMenuItem key={item.href}>
-                  <SidebarMenuButton
-                    asChild
-                    isActive={pathname === item.href}
-                    className={isCollapsed ? "justify-center px-0" : undefined}
-                  >
-                    <Link href={item.href}>
-                      <HugeiconsIcon icon={item.icon} strokeWidth={2} className="size-4" />
-                      {!isCollapsed ? <span>{item.label}</span> : null}
+                  <SidebarMenuButton asChild isActive={isActive(item.href)}>
+                    <Link
+                      href={item.href}
+                      className={isActive(item.href)
+                        ? "a-sidebar__nav-link a-sidebar__nav-link--active"
+                        : "a-sidebar__nav-link"}
+                    >
+                      <HugeiconsIcon
+                        icon={item.icon}
+                        strokeWidth={2}
+                        className="a-sidebar__icon"
+                      />
+                      <span>{item.label}</span>
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -78,33 +82,38 @@ export function AdminSidebar() {
         </SidebarGroup>
       </SidebarContent>
 
-      <SidebarFooter className="admin-sidebar__footer">
-        <div className="admin-sidebar__identity-wrap">
-          <div className="admin-sidebar__identity">
-            <div className="admin-sidebar__avatar">{initials}</div>
+      <SidebarFooter>
+        <div className="a-sidebar__profile">
+          <div className="group a-sidebar__profile-trigger">
+            <div className="a-sidebar__profile-row">
+              <div className="a-sidebar__avatar">
+                {initials}
+              </div>
+              <p className="a-sidebar__profile-name">{userName}</p>
+            </div>
             <div
-              className={`admin-sidebar__identity-copy ${isCollapsed ? "admin-sidebar__identity-copy--hidden" : ""}`}
+              className="a-sidebar__profile-menu"
+              role="menu"
+              aria-label="Admin profile details"
             >
-              <p className="admin-sidebar__identity-name">{user?.name || "Loading..."}</p>
-              <p className="admin-sidebar__identity-email">{user?.email || ""}</p>
+              <p className="a-sidebar__profile-menu-name">{userName}</p>
+              {userEmail ? (
+                <p className="a-sidebar__profile-menu-email">{userEmail}</p>
+              ) : null}
             </div>
           </div>
-          <div className="admin-sidebar__menu" role="menu" aria-label="Admin actions">
-            <button
-              className="admin-sidebar__menu-button"
-              type="button"
-              onClick={() => void refreshDashboard()}
-            >
-              {refreshing ? "Refreshing..." : "Refresh"}
-            </button>
-            <button
-              className="admin-sidebar__menu-button admin-sidebar__menu-button--danger"
-              type="button"
-              onClick={() => void logout()}
-            >
-              Logout
-            </button>
-          </div>
+          <button
+            className="a-sidebar__logout"
+            type="button"
+            onClick={() => void logout()}
+          >
+            <HugeiconsIcon
+              icon={Logout03Icon}
+              strokeWidth={2}
+              className="a-sidebar__icon"
+            />
+            <span className="sr-only">Logout</span>
+          </button>
         </div>
       </SidebarFooter>
     </Sidebar>

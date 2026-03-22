@@ -133,7 +133,7 @@ export function EmployeeRoomCard({
             alignItems: "center",
             gap: 5,
           }}
-        >
+        >¸
           <span
             style={{
               width: 6,

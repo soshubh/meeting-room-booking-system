@@ -48,6 +48,15 @@ export type AuditLog = {
   created_at: string;
 };
 
+export type AdminDashboardData = {
+  user: ClientAuthUser;
+  users: AdminUser[];
+  amenities: AdminAmenity[];
+  rooms: AdminRoom[];
+  bookings: AdminBooking[];
+  logs: AuditLog[];
+};
+
 export type RoomFormValue = {
   id?: string;
   name: string;

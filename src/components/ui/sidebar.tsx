@@ -5,7 +5,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { PanelLeftIcon } from "@hugeicons/core-free-icons";
 
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 
 const SIDEBAR_WIDTH = "14rem";
@@ -99,7 +99,7 @@ function SidebarProvider({
             ...style,
           } as React.CSSProperties
         }
-        className={cn("group/sidebar-wrapper flex min-h-screen w-full", className)}
+        className={cn("group/sidebar-wrapper flex h-full min-h-0 w-full", className)}
       >
         {children}
       </div>
@@ -135,6 +135,7 @@ function Sidebar({
           showCloseButton={false}
           className="w-[--sidebar-width-mobile] bg-sidebar p-0 text-sidebar-foreground"
         >
+          <SheetTitle className="sr-only">Admin navigation</SheetTitle>
           <div className={cn("flex h-full flex-col border-r border-sidebar-border", className)}>
             {children}
           </div>
@@ -206,7 +207,7 @@ function SidebarHeader({
   return (
     <div
       data-slot="sidebar-header"
-      className={cn("flex flex-col gap-4 border-b border-sidebar-border px-4 py-4", className)}
+      className={cn("flex flex-col", className)}
       {...props}
     />
   );
@@ -219,7 +220,7 @@ function SidebarFooter({
   return (
     <div
       data-slot="sidebar-footer"
-      className={cn("mt-auto border-t border-sidebar-border px-4 py-4", className)}
+      className={cn("mt-auto", className)}
       {...props}
     />
   );
@@ -232,7 +233,7 @@ function SidebarContent({
   return (
     <div
       data-slot="sidebar-content"
-      className={cn("flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-3 py-4", className)}
+      className={cn("flex min-h-0 flex-1 flex-col overflow-y-auto", className)}
       {...props}
     />
   );

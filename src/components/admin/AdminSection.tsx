@@ -1,28 +1,19 @@
-"use client";
-
 import type { ReactNode } from "react";
+
+import { cn } from "@/lib/utils";
 
 type AdminSectionProps = {
   id: string;
-  eyebrow?: string;
-  title: string;
   children: ReactNode;
+  className?: string;
 };
 
-export function AdminSection({
-  id,
-  eyebrow,
-  title,
-  children,
-}: AdminSectionProps) {
+export function AdminSection({ id, children, className }: AdminSectionProps) {
   return (
-    <section id={id} className="admin-section">
-      <div className="admin-section__header">
-        <div>
-          {eyebrow ? <p className="admin-section__eyebrow">{eyebrow}</p> : null}
-          <h2 className="admin-section__title">{title}</h2>
-        </div>
-      </div>
+    <section
+      id={id}
+      className={cn("flex h-full w-full min-h-0 flex-1 flex-col items-stretch", className)}
+    >
       {children}
     </section>
   );

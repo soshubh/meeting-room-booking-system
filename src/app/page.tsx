@@ -23,7 +23,7 @@ export default function HomePage() {
         }
 
         const user = await getCurrentUser();
-        router.replace(user.role === "ADMIN" ? "/admin" : "/employee");
+        router.replace(user.role === "ADMIN" ? "/admin/overview" : "/employee");
       } catch (error) {
         toast.error(
           error instanceof Error ? error.message : "Login check failed",

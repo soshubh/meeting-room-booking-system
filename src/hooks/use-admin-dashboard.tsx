@@ -6,14 +6,13 @@ import {
   useContext,
   useEffect,
   useMemo,
-  useRef,
   useState,
   type ReactNode,
 } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
-import { getCurrentUser, getSession, signOut, type ClientAuthUser } from "@/lib/client-auth";
+import { signOut, type ClientAuthUser } from "@/lib/client-auth";
 import { adminDashboardService } from "@/lib/services/admin-dashboard.service";
 import type {
   AdminAmenity,
@@ -85,9 +84,6 @@ export function AdminDashboardProvider({ children }: { children: ReactNode }) {
   const [rooms, setRooms] = useState<AdminRoom[]>([]);
   const [bookings, setBookings] = useState<AdminBooking[]>([]);
   const [logs, setLogs] = useState<AuditLog[]>([]);
-  const loadDashboardDataRef = useRef<(
-    options?: { silent?: boolean },
-  ) => Promise<void>>(async () => {});
 
   const loadDashboardData = useCallback(async ({ silent = false }: { silent?: boolean } = {}) => {
     if (!silent) {
@@ -96,20 +92,13 @@ export function AdminDashboardProvider({ children }: { children: ReactNode }) {
     setRefreshing(true);
 
     try {
-      const [usersData, amenitiesData, roomsData, bookingsData, logsData] =
-        await Promise.all([
-          adminDashboardService.getUsers(),
-          adminDashboardService.getAmenities(),
-          adminDashboardService.getRooms(),
-          adminDashboardService.getBookings(),
-          adminDashboardService.getLogs(),
-        ]);
-
-      setUsers(usersData);
-      setAmenities(amenitiesData);
-      setRooms(roomsData);
-      setBookings(bookingsData);
-      setLogs(logsData);
+      const dashboardData = await adminDashboardService.getDashboard();
+      setUser(dashboardData.user);
+      setUsers(dashboardData.users);
+      setAmenities(dashboardData.amenities);
+      setRooms(dashboardData.rooms);
+      setBookings(dashboardData.bookings);
+      setLogs(dashboardData.logs);
     } finally {
       setDataLoading(false);
       setRefreshing(false);
@@ -117,35 +106,34 @@ export function AdminDashboardProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    loadDashboardDataRef.current = loadDashboardData;
-  }, [loadDashboardData]);
-
-  useEffect(() => {
     let mounted = true;
 
     const bootstrap = async () => {
       try {
-        const session = await getSession();
-        if (!session) {
-          router.replace("/");
-          return;
-        }
-
-        const currentUser = await getCurrentUser();
-        if (currentUser.role !== "ADMIN") {
-          router.replace("/employee");
-          return;
-        }
-
         if (!mounted) {
           return;
         }
 
-        setUser(currentUser);
+        await loadDashboardData({ silent: false });
+        if (!mounted) {
+          return;
+        }
+
         setAuthLoading(false);
-        await loadDashboardDataRef.current();
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : "Failed to load admin");
+        const message = error instanceof Error ? error.message : "Failed to load admin";
+        toast.error(message);
+
+        if (message === "You must sign in first.") {
+          router.replace("/");
+          return;
+        }
+
+        if (message === "Admin access required") {
+          router.replace("/employee");
+          return;
+        }
+
         router.replace("/");
       }
     };
@@ -155,7 +143,7 @@ export function AdminDashboardProvider({ children }: { children: ReactNode }) {
     return () => {
       mounted = false;
     };
-  }, [router]);
+  }, [loadDashboardData, router]);
 
   const refreshDashboard = useCallback(async (options?: { silent?: boolean }) => {
     try {

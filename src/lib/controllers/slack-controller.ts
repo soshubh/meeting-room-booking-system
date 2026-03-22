@@ -4,7 +4,6 @@ import {
   openSlackModal,
   postSlackChannelMessage,
   resolveOrLinkSlackUser,
-  updateSlackModal,
 } from "@/lib/services/slack-user.service";
 import { getRoomAvailability } from "@/lib/services/room.service";
 import { createBooking } from "@/lib/services/booking.service";
@@ -225,8 +224,6 @@ export const slackCommandHandler = async (form: URLSearchParams) => {
     throw new AppError("Missing Slack user or trigger id", 400);
   }
 
-  await resolveOrLinkSlackUser(slackUserId);
-
   const view = await buildBookingModalView({ channelId });
 
   await openSlackModal({
@@ -266,25 +263,20 @@ export const slackInteractionsHandler = async (form: URLSearchParams) => {
       ? JSON.parse(payload.view.private_metadata)
       : {};
 
-    if (payload.view?.id) {
-      const updatedView = await buildBookingModalView({
-        startTime,
-        endTime,
-        selectedRoomId,
-        channelId:
-          typeof privateMetadata.channelId === "string"
-            ? privateMetadata.channelId
-            : undefined,
-      });
+    const updatedView = await buildBookingModalView({
+      startTime,
+      endTime,
+      selectedRoomId,
+      channelId:
+        typeof privateMetadata.channelId === "string"
+          ? privateMetadata.channelId
+          : undefined,
+    });
 
-      await updateSlackModal({
-        viewId: payload.view.id,
-        hash: payload.view.hash,
-        view: updatedView,
-      });
-    }
-
-    return new NextResponse("", { status: 200 });
+    return NextResponse.json({
+      response_action: "update",
+      view: updatedView,
+    });
   }
 
   if (payload.type !== "view_submission") {

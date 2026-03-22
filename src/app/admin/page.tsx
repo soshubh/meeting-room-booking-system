@@ -1,5 +1,5 @@
-import { AdminOverviewSection } from "@/components/admin/AdminOverviewSection";
+import { redirect } from "next/navigation";
 
-export default function AdminOverviewPage() {
-  return <AdminOverviewSection />;
+export default function AdminPage() {
+  redirect("/admin/overview");
 }

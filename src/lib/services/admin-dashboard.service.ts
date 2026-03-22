@@ -2,6 +2,7 @@ import { fetchAuthed } from "@/lib/client-auth";
 import type {
   AdminAmenity,
   AdminBooking,
+  AdminDashboardData,
   AdminRoom,
   AdminUser,
   AuditLog,
@@ -24,6 +25,8 @@ type BookingPayload = {
 };
 
 export const adminDashboardService = {
+  getDashboard: () => fetchAuthed<AdminDashboardData>("/api/admin/dashboard"),
+
   getUsers: () => fetchAuthed<AdminUser[]>("/api/users"),
 
   getAmenities: () => fetchAuthed<AdminAmenity[]>("/api/amenities"),

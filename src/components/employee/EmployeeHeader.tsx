@@ -91,7 +91,7 @@ export function EmployeeHeader({ user, onLogout }: EmployeeHeaderProps) {
                 onLogout();
               }}
             >
-              Sign out
+              Logout
             </Button>
           </div>
         )}
