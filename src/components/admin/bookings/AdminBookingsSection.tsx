@@ -6,6 +6,16 @@ import { AdminSection } from "@/components/admin/AdminSection";
 import { SectionHeader } from "@/components/admin/SectionHeader";
 import { AdminBookingDialog } from "@/components/admin/bookings/AdminBookingDialog";
 import { BookingCardList } from "@/components/admin/bookings/BookingCardList";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { useAdminDashboard } from "@/hooks/use-admin-dashboard";
 import type { AdminBooking, BookingFormValue } from "@/lib/types/admin";
@@ -32,6 +42,7 @@ export function AdminBookingsSection() {
   const [saving, setSaving] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [formError, setFormError] = useState("");
+  const [cancelBookingId, setCancelBookingId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
 
@@ -118,14 +129,19 @@ export function AdminBookingsSection() {
     setDialogOpen(true);
   };
 
-  const handleCancel = async (bookingId: string) => {
-    if (!window.confirm("Cancel this booking?")) {
+  const handleCancel = (bookingId: string) => {
+    setCancelBookingId(bookingId);
+  };
+
+  const confirmCancel = async () => {
+    if (!cancelBookingId) {
       return;
     }
-    await cancelBooking(bookingId);
-    if (form.id === bookingId) {
+    await cancelBooking(cancelBookingId);
+    if (form.id === cancelBookingId) {
       resetForm();
     }
+    setCancelBookingId(null);
   };
 
   const handleSubmit = async () => {
@@ -276,6 +292,35 @@ export function AdminBookingsSection() {
         onSubmit={handleSubmit}
         onReset={resetForm}
       />
+
+      <AlertDialog
+        open={Boolean(cancelBookingId)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setCancelBookingId(null);
+          }
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Cancel booking</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will cancel the selected booking. You can’t undo this action.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setCancelBookingId(null)}>
+              Keep booking
+            </AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              onClick={() => void confirmCancel()}
+            >
+              Cancel booking
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </AdminSection>
   );
 }

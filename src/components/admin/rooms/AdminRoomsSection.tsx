@@ -6,6 +6,16 @@ import { AdminSection } from "@/components/admin/AdminSection";
 import { SectionHeader } from "@/components/admin/SectionHeader";
 import { AdminRoomDialog } from "@/components/admin/rooms/AdminRoomDialog";
 import { RoomCardList } from "@/components/admin/rooms/RoomCardList";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { useAdminDashboard } from "@/hooks/use-admin-dashboard";
 import type { AdminRoom, RoomFormValue } from "@/lib/types/admin";
@@ -23,6 +33,7 @@ export function AdminRoomsSection() {
   const [form, setForm] = useState<RoomFormValue>(defaultForm);
   const [saving, setSaving] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [deleteRoomId, setDeleteRoomId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
 
@@ -78,14 +89,19 @@ export function AdminRoomsSection() {
     setDialogOpen(true);
   };
 
-  const handleDelete = async (roomId: string) => {
-    if (!window.confirm("Delete this room?")) {
+  const handleDelete = (roomId: string) => {
+    setDeleteRoomId(roomId);
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteRoomId) {
       return;
     }
-    await deleteRoom(roomId);
-    if (form.id === roomId) {
+    await deleteRoom(deleteRoomId);
+    if (form.id === deleteRoomId) {
       resetForm();
     }
+    setDeleteRoomId(null);
   };
 
   const handleSubmit = async () => {
@@ -169,6 +185,35 @@ export function AdminRoomsSection() {
         onSubmit={handleSubmit}
         onReset={resetForm}
       />
+
+      <AlertDialog
+        open={Boolean(deleteRoomId)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setDeleteRoomId(null);
+          }
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete room</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently remove the selected room from the admin dashboard.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setDeleteRoomId(null)}>
+              Keep room
+            </AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              onClick={() => void confirmDelete()}
+            >
+              Delete room
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </AdminSection>
   );
 }
