@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { format } from "date-fns";
+import { Cancel01Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -58,45 +60,66 @@ type EmployeeDatePickerInputProps = {
   id: string;
   date: string;
   onDateChange: (date: string) => void;
+  onClear?: () => void;
 };
 
 export function EmployeeDatePickerInput({
   id,
   date,
   onDateChange,
+  onClear,
 }: EmployeeDatePickerInputProps) {
   const [open, setOpen] = useState(false);
   const selectedDate = useMemo(() => parseLocalDate(date), [date]);
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          id={id}
+    <div className="relative">
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <Button
+            id={id}
+            type="button"
+            variant="outline"
+            className="w-full justify-start pr-20 font-normal data-[empty=true]:text-muted-foreground aria-expanded:bg-background aria-expanded:text-foreground"
+            data-empty={!selectedDate}
+          >
+            {selectedDate ? format(selectedDate, "PPP") : "Select date"}
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className="w-auto overflow-hidden p-0" align="start">
+          <Calendar
+            mode="single"
+            selected={selectedDate}
+            captionLayout="label"
+            onSelect={(nextDate) => {
+              if (!nextDate) {
+                return;
+              }
+              onDateChange(formatDatePart(nextDate));
+              setOpen(false);
+            }}
+          />
+        </PopoverContent>
+      </Popover>
+
+      <span
+        aria-hidden
+        className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-muted-foreground"
+      >
+        ▾
+      </span>
+
+      {selectedDate && onClear ? (
+        <button
           type="button"
-          variant="outline"
-          className="w-full justify-between font-normal data-[empty=true]:text-muted-foreground aria-expanded:bg-background aria-expanded:text-foreground"
-          data-empty={!selectedDate}
+          className="absolute top-1/2 right-10 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          onClick={onClear}
+          aria-label="Clear date"
         >
-          {selectedDate ? format(selectedDate, "PPP") : "Select date"}
-          <span aria-hidden>▾</span>
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-auto overflow-hidden p-0" align="start">
-        <Calendar
-          mode="single"
-          selected={selectedDate}
-          captionLayout="label"
-          onSelect={(nextDate) => {
-            if (!nextDate) {
-              return;
-            }
-            onDateChange(formatDatePart(nextDate));
-            setOpen(false);
-          }}
-        />
-      </PopoverContent>
-    </Popover>
+          <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} className="size-3.5" />
+        </button>
+      ) : null}
+    </div>
   );
 }
 
@@ -105,6 +128,7 @@ type EmployeeTimeInputProps = {
   value: string;
   onChange: (time: string) => void;
   required?: boolean;
+  onClear?: () => void;
 };
 
 export function EmployeeTimeInput({
@@ -112,17 +136,31 @@ export function EmployeeTimeInput({
   value,
   onChange,
   required = false,
+  onClear,
 }: EmployeeTimeInputProps) {
   return (
-    <Input
-      type="time"
-      id={id}
-      step="60"
-      value={value}
-      onChange={(event) => onChange(event.target.value.slice(0, 5))}
-      required={required}
-      className="appearance-none bg-background [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:appearance-none"
-    />
+    <div className="relative">
+      <Input
+        type="time"
+        id={id}
+        step="60"
+        value={value}
+        onChange={(event) => onChange(event.target.value.slice(0, 5))}
+        required={required}
+        className="appearance-none bg-background pr-10 [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:appearance-none"
+      />
+
+      {value && onClear ? (
+        <button
+          type="button"
+          className="absolute top-1/2 right-3 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          onClick={onClear}
+          aria-label="Clear time"
+        >
+          <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} className="size-3.5" />
+        </button>
+      ) : null}
+    </div>
   );
 }
 

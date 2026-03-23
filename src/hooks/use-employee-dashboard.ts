@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+} from "react";
 import { toast } from "sonner";
 
 import { employeeDashboardService } from "@/lib/services/employee-dashboard.service";
@@ -13,6 +20,7 @@ type UseEmployeeDashboardResult = {
   availability: AvailabilityRoom[];
   availabilityStart: string;
   availabilityEnd: string;
+  availabilityValidationMessage: string;
   loadingAvailability: boolean;
   savingBooking: boolean;
   isEditOpen: boolean;
@@ -40,6 +48,42 @@ export const useEmployeeDashboard = (enabled: boolean): UseEmployeeDashboardResu
   const [availabilityStart, setAvailabilityStart] = useState("");
   const [availabilityEnd, setAvailabilityEnd] = useState("");
   const availabilityRequestRef = useRef(0);
+  const minimumAllowedEndGapMs = 5 * 60 * 1000;
+
+  const getAvailabilityValidationMessage = () => {
+    if (!availabilityStart || !availabilityEnd) {
+      return "";
+    }
+
+    const start = new Date(availabilityStart);
+    const end = new Date(availabilityEnd);
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+      return "";
+    }
+
+    if (end.getTime() - start.getTime() < minimumAllowedEndGapMs) {
+      return "Start time and end time can not be the same. Keep at least a 5-minute gap.";
+    }
+
+    const now = new Date();
+    const startDate = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+    if (startDate < today) {
+      return "You can not book on the past date.";
+    }
+
+    if (startDate.getTime() === today.getTime()) {
+      const earliestAllowedStart = new Date(now.getTime() - 5 * 60 * 1000);
+      if (start < earliestAllowedStart) {
+        return "Start time must be current time or within the last 5 minutes.";
+      }
+    }
+
+    return "";
+  };
+
+  const availabilityValidationMessage = getAvailabilityValidationMessage();
 
   const refreshBookings = async () => {
     const data = await employeeDashboardService.getMyBookings();
@@ -60,8 +104,16 @@ export const useEmployeeDashboard = (enabled: boolean): UseEmployeeDashboardResu
       return;
     }
 
+    if (availabilityValidationMessage) {
+      availabilityRequestRef.current += 1;
+      setLoadingAvailability(false);
+      setAvailability([]);
+      return;
+    }
+
     const requestId = availabilityRequestRef.current + 1;
     availabilityRequestRef.current = requestId;
+    setAvailability([]);
     setLoadingAvailability(true);
 
     try {
@@ -91,6 +143,10 @@ export const useEmployeeDashboard = (enabled: boolean): UseEmployeeDashboardResu
       }
     }
   };
+
+  const triggerAvailabilityLoad = useEffectEvent(() => {
+    void loadAvailability();
+  });
 
   useEffect(() => {
     if (!enabled) {
@@ -138,6 +194,11 @@ export const useEmployeeDashboard = (enabled: boolean): UseEmployeeDashboardResu
   const bookRoom = async (roomId: string) => {
     if (!availabilityStart || !availabilityEnd) {
       toast.error("Select start and end time first");
+      return;
+    }
+
+    if (availabilityValidationMessage) {
+      toast.error(availabilityValidationMessage);
       return;
     }
 
@@ -212,7 +273,7 @@ export const useEmployeeDashboard = (enabled: boolean): UseEmployeeDashboardResu
       return;
     }
 
-    if (!availabilityStart || !availabilityEnd) {
+    if (!availabilityStart || !availabilityEnd || availabilityValidationMessage) {
       availabilityRequestRef.current += 1;
       setLoadingAvailability(false);
       setAvailability([]);
@@ -220,13 +281,13 @@ export const useEmployeeDashboard = (enabled: boolean): UseEmployeeDashboardResu
     }
 
     const timeout = window.setTimeout(() => {
-      void loadAvailability();
+      triggerAvailabilityLoad();
     }, 400);
 
     return () => {
       window.clearTimeout(timeout);
     };
-  }, [enabled, availabilityStart, availabilityEnd]);
+  }, [enabled, availabilityStart, availabilityEnd, availabilityValidationMessage]);
 
   return {
     rooms,
@@ -234,6 +295,7 @@ export const useEmployeeDashboard = (enabled: boolean): UseEmployeeDashboardResu
     availability,
     availabilityStart,
     availabilityEnd,
+    availabilityValidationMessage,
     loadingAvailability,
     savingBooking,
     isEditOpen,

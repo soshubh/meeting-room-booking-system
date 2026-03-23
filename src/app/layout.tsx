@@ -5,6 +5,10 @@ import { ToastBridge } from "@/components/app/ToastBridge";
 export const metadata: Metadata = {
   title: "Meeting Room Booking System",
   description: "Internal meeting room booking system",
+  icons: {
+    icon: "/Favicon.svg",
+    shortcut: "/Favicon.svg",
+  },
 };
 
 export default function RootLayout({

@@ -1,8 +1,10 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { ClientAuthUser } from "@/lib/client-auth";
+import Logo from "@/components/ui/Logo.svg";
 
 type EmployeeHeaderProps = {
   user: ClientAuthUser | null;
@@ -31,10 +33,15 @@ export function EmployeeHeader({ user, onLogout }: EmployeeHeaderProps) {
 
   return (
     <header className="employee-navbar">
-      {/* Brand */}
-      <div className="employee-navbar__brand">MROS</div>
+      <div className="employee-navbar__brand">
+        <Image
+          src={Logo}
+          alt="MROS"
+          className="employee-navbar__brand-logo"
+          priority
+        />
+      </div>
 
-      {/* Search */}
       <div className="employee-navbar__search-wrap">
         <svg
           className="employee-navbar__search-icon"
@@ -57,7 +64,6 @@ export function EmployeeHeader({ user, onLogout }: EmployeeHeaderProps) {
         />
       </div>
 
-      {/* Avatar + dropdown */}
       <div
         className="employee-navbar__profile"
         ref={menuRef}
@@ -74,7 +80,6 @@ export function EmployeeHeader({ user, onLogout }: EmployeeHeaderProps) {
           {avatarLetter}
         </button>
 
-        {/* Only mounted when open — never blocks clicks when closed */}
         {menuOpen && (
           <div className="employee-profile-menu employee-profile-menu--open">
             <p className="employee-profile-menu__name">

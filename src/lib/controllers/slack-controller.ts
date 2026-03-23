@@ -46,6 +46,8 @@ type SlackViewPayload = {
 
 const BOOK_ROOM_CALLBACK = "book_room_single_modal";
 const SLACK_DISPLAY_TIME_ZONE = "Asia/Kolkata";
+const SLACK_BOOKING_PAST_GRACE_MINUTES = 5;
+const SLACK_MIN_BOOKING_DURATION_MINUTES = 5;
 
 const parseSlackDateTimeFromUnix = (value?: number) => {
   if (!value) return undefined;
@@ -95,6 +97,61 @@ const getRoomSelectionFromState = (values: SlackViewStateValues) =>
 const getRoomSelectionLabelFromState = (values: SlackViewStateValues) =>
   values.room_select_block?.room_select?.selected_option?.text?.text || "Room";
 
+const getSlackValidationErrors = ({
+  startTime,
+  endTime,
+}: {
+  startTime?: string;
+  endTime?: string;
+}) => {
+  if (!startTime || !endTime) {
+    return {
+      end_time_block: "Please select valid start and end time",
+    };
+  }
+
+  const start = new Date(startTime);
+  const end = new Date(endTime);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+    return {
+      end_time_block: "Please select valid start and end time",
+    };
+  }
+
+  if (
+    end.getTime() - start.getTime() <
+    SLACK_MIN_BOOKING_DURATION_MINUTES * 60 * 1000
+  ) {
+    return {
+      end_time_block: `Start time and end time can not be the same. Keep at least a ${SLACK_MIN_BOOKING_DURATION_MINUTES}-minute gap.`,
+    };
+  }
+
+  const now = new Date();
+  const startDate = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+  if (startDate < today) {
+    return {
+      start_time_block: "You can not book on the past date.",
+    };
+  }
+
+  if (startDate.getTime() === today.getTime()) {
+    const earliestAllowedStart = new Date(
+      now.getTime() - SLACK_BOOKING_PAST_GRACE_MINUTES * 60 * 1000,
+    );
+
+    if (start < earliestAllowedStart) {
+      return {
+        start_time_block: `Start time must be current time or within the last ${SLACK_BOOKING_PAST_GRACE_MINUTES} minutes.`,
+      };
+    }
+  }
+
+  return null;
+};
+
 const formatSlackDisplayDateTime = (isoString: string) =>
   new Intl.DateTimeFormat("en-IN", {
     timeZone: SLACK_DISPLAY_TIME_ZONE,
@@ -114,6 +171,7 @@ const getRoomOptions = async ({
   endTime?: string;
 }) => {
   if (!startTime || !endTime) return [];
+  if (getSlackValidationErrors({ startTime, endTime })) return [];
 
   const rooms = await getRoomAvailability({
     start: startTime,
@@ -294,17 +352,11 @@ export const slackInteractionsHandler = async (form: URLSearchParams) => {
   const channelId =
     typeof privateMetadata.channelId === "string" ? privateMetadata.channelId : "";
 
-  if (!startTime || !endTime) {
+  const validationErrors = getSlackValidationErrors({ startTime, endTime });
+  if (validationErrors) {
     return NextResponse.json({
       response_action: "errors",
-      errors: { end_time_block: "Please select valid start and end time" },
-    });
-  }
-
-  if (new Date(startTime) >= new Date(endTime)) {
-    return NextResponse.json({
-      response_action: "errors",
-      errors: { end_time_block: "End time must be after start time" },
+      errors: validationErrors,
     });
   }
 
@@ -315,13 +367,46 @@ export const slackInteractionsHandler = async (form: URLSearchParams) => {
     });
   }
 
-  await createBooking({
-    room_id: roomId,
-    user_id: internalUser.id,
-    start_time: startTime,
-    end_time: endTime,
-    source: "SLACK",
-  });
+  try {
+    await createBooking({
+      room_id: roomId,
+      user_id: internalUser.id,
+      start_time: startTime,
+      end_time: endTime,
+      source: "SLACK",
+    });
+  } catch (error) {
+    if (error instanceof AppError) {
+      const message = error.message;
+
+      if (
+        message === "You can not book on the past date." ||
+        message.startsWith("Start time must be current time") ||
+        message === "Invalid date format"
+      ) {
+        return NextResponse.json({
+          response_action: "errors",
+          errors: { start_time_block: message },
+        });
+      }
+
+      if (message.includes("end time") || message.includes("start time")) {
+        return NextResponse.json({
+          response_action: "errors",
+          errors: { end_time_block: message },
+        });
+      }
+
+      if (message.includes("Room")) {
+        return NextResponse.json({
+          response_action: "errors",
+          errors: { room_select_block: message },
+        });
+      }
+    }
+
+    throw error;
+  }
 
   if (channelId) {
     await postSlackChannelMessage({

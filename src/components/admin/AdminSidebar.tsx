@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
@@ -24,6 +25,7 @@ import {
   SidebarMenuItem,
   SidebarTrigger,
 } from "@/components/ui/sidebar";
+import Logo from "@/components/ui/Logo.svg";
 import { useAdminDashboard } from "@/hooks/use-admin-dashboard";
 
 const items = [
@@ -49,7 +51,12 @@ export function AdminSidebar() {
     <Sidebar collapsible="icon" className="a-sidebar">
       <SidebarHeader>
         <div className="a-sidebar__brand">
-          <h2 className="a-sidebar__title">MROS</h2>
+          <Image
+            src={Logo}
+            alt="MROS"
+            className="a-sidebar__logo"
+            priority
+          />
           <SidebarTrigger className="a-sidebar__trigger" />
         </div>
       </SidebarHeader>

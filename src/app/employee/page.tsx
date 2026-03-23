@@ -32,15 +32,15 @@ export default function EmployeePage() {
           <EmployeeAvailabilityPanel
             start={dashboard.availabilityStart}
             end={dashboard.availabilityEnd}
-            loading={dashboard.loadingAvailability}
             onStartChange={dashboard.setAvailabilityStart}
             onEndChange={dashboard.setAvailabilityEnd}
-            onSubmit={dashboard.checkAvailability}
             onClear={dashboard.clearAvailability}
           />
 
           <AvailableRoomsPanel
             rooms={dashboard.availability}
+            loading={dashboard.loadingAvailability}
+            message={dashboard.availabilityValidationMessage}
             onBook={(roomId) => void dashboard.bookRoom(roomId)}
           />
         </div>

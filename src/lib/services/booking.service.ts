@@ -30,21 +30,40 @@ type CancelBookingInput = {
   source: BookingSource;
 };
 
+const BOOKING_PAST_GRACE_MINUTES = 5;
+const BOOKING_MIN_DURATION_MINUTES = 5;
+
 const parseFutureTimeRange = (start_time: string, end_time: string) => {
   const start = new Date(start_time);
   const end = new Date(end_time);
   const now = new Date();
+  const startDate = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const earliestAllowedStart = new Date(
+    now.getTime() - BOOKING_PAST_GRACE_MINUTES * 60 * 1000,
+  );
+  const minimumAllowedEnd = new Date(
+    start.getTime() + BOOKING_MIN_DURATION_MINUTES * 60 * 1000,
+  );
 
   if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
     throw new AppError("Invalid date format");
   }
 
-  if (start >= end) {
-    throw new AppError("start_time must be before end_time");
+  if (end < minimumAllowedEnd) {
+    throw new AppError(
+      `Start time and end time can not be the same. Keep at least a ${BOOKING_MIN_DURATION_MINUTES}-minute gap.`,
+    );
   }
 
-  if (start < now) {
-    throw new AppError("Cannot create booking in the past");
+  if (startDate < today) {
+    throw new AppError("You can not book on the past date.");
+  }
+
+  if (start < earliestAllowedStart) {
+    throw new AppError(
+      `Start time must be current time or within the last ${BOOKING_PAST_GRACE_MINUTES} minutes.`,
+    );
   }
 
   return { start, end };

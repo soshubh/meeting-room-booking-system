@@ -15,12 +15,19 @@ import type { AvailabilityRoom } from "@/lib/types/employee";
 
 type AvailableRoomsPanelProps = {
   rooms: AvailabilityRoom[];
+  loading: boolean;
+  message?: string;
   onBook: (roomId: string) => void;
 };
 
 type RoomFilter = "ALL" | "AVAILABLE" | "BOOKED" | "ACTIVE" | "INACTIVE" | "MAINTENANCE";
 
-export function AvailableRoomsPanel({ rooms, onBook }: AvailableRoomsPanelProps) {
+export function AvailableRoomsPanel({
+  rooms,
+  loading,
+  message,
+  onBook,
+}: AvailableRoomsPanelProps) {
   const [filter, setFilter] = useState<RoomFilter>("ALL");
 
   const filteredRooms = useMemo(() => {
@@ -67,7 +74,12 @@ export function AvailableRoomsPanel({ rooms, onBook }: AvailableRoomsPanelProps)
       </CardHeader>
 
       <CardContent className="employee-rooms-panel__content">
-        <EmployeeRoomList rooms={sortedRooms} onBook={onBook} />
+        <EmployeeRoomList
+          rooms={sortedRooms}
+          loading={loading}
+          message={message}
+          onBook={onBook}
+        />
       </CardContent>
     </Card>
   );

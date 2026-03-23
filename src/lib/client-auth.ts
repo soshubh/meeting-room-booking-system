@@ -64,12 +64,89 @@ export const signInWithSlack = async (redirectPath = "/") => {
     queryParams.team = config.slackTeamId;
   }
 
-  await client.auth.signInWithOAuth({
+  const { data, error } = await client.auth.signInWithOAuth({
     provider: "slack_oidc",
     options: {
       redirectTo: `${window.location.origin}${redirectPath}`,
       queryParams,
+      skipBrowserRedirect: true,
     },
+  });
+
+  if (error) {
+    throw error;
+  }
+
+  if (!data?.url) {
+    throw new Error("Slack login could not be started.");
+  }
+
+  const width = 520;
+  const height = 720;
+  const left = window.screenX + Math.max(0, (window.outerWidth - width) / 2);
+  const top = window.screenY + Math.max(0, (window.outerHeight - height) / 2);
+  const popup = window.open(
+    data.url,
+    "slack-login",
+    `popup=yes,width=${width},height=${height},left=${left},top=${top}`,
+  );
+
+  if (!popup) {
+    throw new Error("Please allow popups to continue with Slack.");
+  }
+
+  popup.focus();
+
+  await new Promise<void>((resolve, reject) => {
+    let settled = false;
+
+    const cleanup = () => {
+      window.removeEventListener("message", handleMessage);
+      window.clearInterval(closeCheck);
+      window.clearTimeout(timeout);
+    };
+
+    const finish = (callback: () => void) => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      cleanup();
+      callback();
+    };
+
+    const handleMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) {
+        return;
+      }
+
+      if (event.data?.type === "slack-auth-complete") {
+        finish(resolve);
+        return;
+      }
+
+      if (event.data?.type === "slack-auth-error") {
+        finish(() =>
+          reject(new Error(event.data.message || "Slack login failed")),
+        );
+      }
+    };
+
+    const closeCheck = window.setInterval(() => {
+      if (!popup.closed) {
+        return;
+      }
+
+      finish(() =>
+        reject(new Error("Slack login was closed before it completed.")),
+      );
+    }, 400);
+
+    const timeout = window.setTimeout(() => {
+      finish(() => reject(new Error("Slack login timed out.")));
+    }, 120000);
+
+    window.addEventListener("message", handleMessage);
   });
 };
 

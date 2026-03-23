@@ -1,8 +1,6 @@
 "use client";
 
-import { type FormEvent, useEffect, useRef, useState } from "react";
-
-import { Button } from "@/components/ui/button";
+import { useEffect, useRef, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   EmployeeDatePickerInput,
@@ -22,20 +20,16 @@ import {
 type EmployeeAvailabilityPanelProps = {
   start: string;
   end: string;
-  loading: boolean;
   onStartChange: (value: string) => void;
   onEndChange: (value: string) => void;
-  onSubmit: () => Promise<void>;
   onClear: () => void;
 };
 
 export function EmployeeAvailabilityPanel({
   start,
   end,
-  loading,
   onStartChange,
   onEndChange,
-  onSubmit,
   onClear,
 }: EmployeeAvailabilityPanelProps) {
   const [mode, setMode] = useState<"SINGLE" | "MULTI">("SINGLE");
@@ -51,11 +45,6 @@ export function EmployeeAvailabilityPanel({
   const multiEndDate = endParts.date || "";
   const multiEndTime = endParts.time || "10:00";
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    await onSubmit();
-  };
-
   const handleSingleDateChange = (date: string) => {
     if (!date) {
       return;
@@ -66,6 +55,11 @@ export function EmployeeAvailabilityPanel({
   };
 
   const handleSingleStartTimeChange = (time: string) => {
+    if (!time) {
+      onStartChange("");
+      return;
+    }
+
     const date = singleDate || formatDatePart(new Date());
     onStartChange(mergeDateTime(date, time));
     if (!singleDate) {
@@ -74,6 +68,11 @@ export function EmployeeAvailabilityPanel({
   };
 
   const handleSingleEndTimeChange = (time: string) => {
+    if (!time) {
+      onEndChange("");
+      return;
+    }
+
     const date = singleDate || formatDatePart(new Date());
     onEndChange(mergeDateTime(date, time));
     if (!singleDate) {
@@ -86,6 +85,11 @@ export function EmployeeAvailabilityPanel({
   };
 
   const handleMultiStartTimeChange = (time: string) => {
+    if (!time) {
+      onStartChange("");
+      return;
+    }
+
     const date = multiStartDate || formatDatePart(new Date());
     onStartChange(mergeDateTime(date, time));
   };
@@ -95,6 +99,11 @@ export function EmployeeAvailabilityPanel({
   };
 
   const handleMultiEndTimeChange = (time: string) => {
+    if (!time) {
+      onEndChange("");
+      return;
+    }
+
     const date = multiEndDate || formatDatePart(new Date());
     onEndChange(mergeDateTime(date, time));
   };
@@ -165,7 +174,7 @@ export function EmployeeAvailabilityPanel({
       </CardHeader>
 
       <CardContent>
-        <form className="form-grid" onSubmit={handleSubmit}>
+        <div className="form-grid">
           {mode === "SINGLE" ? (
             <div className="form-grid two">
               <label htmlFor="availability-single-date">
@@ -174,6 +183,7 @@ export function EmployeeAvailabilityPanel({
                   id="availability-single-date"
                   date={singleDate}
                   onDateChange={handleSingleDateChange}
+                  onClear={handleClear}
                 />
               </label>
 
@@ -206,6 +216,7 @@ export function EmployeeAvailabilityPanel({
                   id="availability-multi-start-date"
                   date={multiStartDate}
                   onDateChange={handleMultiStartDateChange}
+                  onClear={() => onStartChange("")}
                 />
               </label>
               <label htmlFor="availability-multi-start-time">
@@ -223,6 +234,7 @@ export function EmployeeAvailabilityPanel({
                   id="availability-multi-end-date"
                   date={multiEndDate}
                   onDateChange={handleMultiEndDateChange}
+                  onClear={() => onEndChange("")}
                 />
               </label>
               <label htmlFor="availability-multi-end-time">
@@ -236,46 +248,7 @@ export function EmployeeAvailabilityPanel({
               </label>
             </div>
           )}
-
-          <div className="action-row mt-1">
-            <Button
-              type="submit"
-              disabled={loading}
-              className="rounded-full px-6 font-semibold"
-            >
-              {loading ? (
-                <span className="flex items-center gap-2">
-                  <svg
-                    className="animate-spin"
-                    width="13"
-                    height="13"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.5"
-                  >
-                    <path
-                      d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                      opacity=".25"
-                    />
-                    <path d="M21 12a9 9 0 00-9-9" />
-                  </svg>
-                  Checking…
-                </span>
-              ) : (
-                "Check availability"
-              )}
-            </Button>
-            <Button
-              variant="outline"
-              type="button"
-              onClick={handleClear}
-              className="rounded-full px-5"
-            >
-              Clear
-            </Button>
-          </div>
-        </form>
+        </div>
       </CardContent>
     </Card>
   );
