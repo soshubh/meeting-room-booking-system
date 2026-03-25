@@ -30,5 +30,11 @@
     ".next/dev/types/**/*.ts",
     "**/*.mts"
   ],
-  "exclude": ["node_modules", "legacy"]
+  "exclude": [
+    "node_modules",
+    "legacy",
+    "src/controllers",
+    "src/services",
+    "supabase/functions"
+  ]
 }

@@ -233,7 +233,7 @@ export const useEmployeeDashboard = (enabled: boolean): UseEmployeeDashboardResu
   const openEdit = (booking: Booking) => {
     setEditForm({
       id: booking.id,
-      room_id: booking.room_id,
+      room_id: booking.room_id ?? "",
       start_time: toLocalInputValue(booking.start_time),
       end_time: toLocalInputValue(booking.end_time),
     });

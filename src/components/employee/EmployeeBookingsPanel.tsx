@@ -85,7 +85,7 @@ export function EmployeeBookingsPanel({
               <EmployeeBookingCard
                 key={booking.id}
                 booking={booking}
-                room={roomById.get(booking.room_id)}
+                room={booking.room_id ? roomById.get(booking.room_id) : undefined}
                 onEdit={onEdit}
                 onCancel={onCancel}
               />

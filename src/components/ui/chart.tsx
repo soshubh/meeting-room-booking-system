@@ -73,8 +73,9 @@ export function ChartContainer({
 
 export const ChartTooltip = RechartsPrimitive.Tooltip;
 
-type ChartTooltipContentProps = React.ComponentProps<
-  typeof RechartsPrimitive.Tooltip
+type ChartTooltipContentProps = RechartsPrimitive.TooltipContentProps<
+  RechartsPrimitive.TooltipValueType,
+  string | number
 > & {
   hideLabel?: boolean;
 };
@@ -101,7 +102,7 @@ export function ChartTooltipContent({
         </div>
       ) : null}
       <div className="grid gap-1">
-        {payload.map((item) => {
+        {payload.map((item: RechartsPrimitive.TooltipPayloadEntry) => {
           const key = String(item.dataKey ?? "");
           const itemConfig = config[key];
           const formattedValue = formatter

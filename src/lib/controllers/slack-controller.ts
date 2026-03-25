@@ -252,11 +252,12 @@ const getRoomOptions = async ({
     end: endTime,
     includeAmenities: false,
   });
+  type SlackRoomOption = (typeof rooms)[number];
 
   return rooms
-    .filter((room) => room.is_available)
+    .filter((room: SlackRoomOption) => room.is_available)
     .slice(0, 100)
-    .map((room) => ({
+    .map((room: SlackRoomOption) => ({
       text: {
         type: "plain_text",
         text: `${room.name} | cap ${room.capacity}`,
@@ -294,7 +295,9 @@ const buildBookingModalView = async ({
       : "No rooms available for selected time";
   const selectedRoomOption =
     selectedRoomId && roomOptions.length > 0
-      ? roomOptions.find((option) => option.value === selectedRoomId)
+      ? roomOptions.find(
+          (option: (typeof roomOptions)[number]) => option.value === selectedRoomId,
+        )
       : undefined;
 
   return {
@@ -774,6 +777,15 @@ export const slackInteractionsHandler = async (form: URLSearchParams) => {
     return NextResponse.json({
       response_action: "errors",
       errors: { room_select_block: "Please select an available room" },
+    });
+  }
+
+  if (!startTime || !endTime) {
+    return NextResponse.json({
+      response_action: "errors",
+      errors: {
+        start_time_block: "Please select valid start and end time",
+      },
     });
   }
 

@@ -287,15 +287,14 @@ function SidebarMenuButton({
   className,
   isActive = false,
   asChild = false,
+  children,
   ...props
 }: React.ComponentProps<"button"> & {
   isActive?: boolean;
   asChild?: boolean;
 }) {
-  const Comp = asChild ? React.Fragment : "button";
-
   if (asChild) {
-    const child = React.Children.only(props.children) as React.ReactElement<{
+    const child = React.Children.only(children) as React.ReactElement<{
       className?: string;
     }>;
 
@@ -310,7 +309,7 @@ function SidebarMenuButton({
   }
 
   return (
-    <Comp
+    <button
       data-slot="sidebar-menu-button"
       data-active={isActive}
       className={cn(
@@ -319,7 +318,9 @@ function SidebarMenuButton({
         className,
       )}
       {...props}
-    />
+    >
+      {children}
+    </button>
   );
 }
 

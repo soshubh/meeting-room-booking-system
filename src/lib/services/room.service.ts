@@ -179,29 +179,48 @@ export const getRoomAvailability = async ({
     throw new AppError("start must be before end");
   }
 
-  const roomsQuery = includeAmenities
-    ? getAllRooms()
-    : supabase.from("rooms").select("*").order("name", { ascending: true });
+  const overlappingBookings = await supabase
+    .from("bookings")
+    .select("id, room_id")
+    .eq("status", "ACTIVE")
+    .lt("start_time", end)
+    .gt("end_time", start);
 
-  const [roomsResult, overlappingBookings] = await Promise.all([
-    roomsQuery,
-    supabase
-      .from("bookings")
-      .select("id, room_id")
-      .eq("status", "ACTIVE")
-      .lt("start_time", end)
-      .gt("end_time", start),
-  ]);
+  let normalizedRooms: Array<{
+    id: string;
+    name: string;
+    capacity: number;
+    status: "ACTIVE" | "INACTIVE" | "MAINTENANCE";
+    amenities: AmenityRecord[];
+    created_at?: string;
+    updated_at?: string;
+  }> = [];
 
-  const rooms = includeAmenities
-    ? roomsResult
-    : (roomsResult.data ?? []).map((room) => ({
+  if (includeAmenities) {
+    normalizedRooms = await getAllRooms();
+  } else {
+    const roomsResult = await supabase
+      .from("rooms")
+      .select("*")
+      .order("name", { ascending: true });
+
+    if (roomsResult.error) {
+      throw new AppError(roomsResult.error.message, 500);
+    }
+
+    normalizedRooms = (roomsResult.data ?? []).map(
+      (room: {
+        id: string;
+        name: string;
+        capacity: number;
+        status: "ACTIVE" | "INACTIVE" | "MAINTENANCE";
+        created_at?: string;
+        updated_at?: string;
+      }) => ({
         ...room,
         amenities: [],
-      }));
-
-  if (!includeAmenities && roomsResult.error) {
-    throw new AppError(roomsResult.error.message, 500);
+      }),
+    );
   }
 
   if (overlappingBookings.error) {
@@ -209,10 +228,10 @@ export const getRoomAvailability = async ({
   }
 
   const bookedRoomIds = new Set(
-    (overlappingBookings.data ?? []).map((booking) => booking.room_id),
+    (overlappingBookings.data ?? []).map((booking: { room_id: string | null }) => booking.room_id),
   );
 
-  return rooms.map((room) => ({
+  return normalizedRooms.map((room) => ({
     ...room,
     availability_status:
       room.status === "ACTIVE" && !bookedRoomIds.has(room.id)
