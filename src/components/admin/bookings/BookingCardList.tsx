@@ -25,7 +25,7 @@ type BookingRow = {
   source: string;
   durationMinutes: number;
   createdAt?: Date;
-  rawBooking: AdminBooking;
+  rawBooking?: AdminBooking;
 };
 
 function isEnrichedBooking(
