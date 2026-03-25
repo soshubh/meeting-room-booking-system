@@ -12,9 +12,9 @@ export type Booking = {
   start_time: string; // timestamptz ISO string
   end_time: string;
   status: BookingStatus;
-  source: string;
-  created_at: string;
-  updated_at: string;
+  source: "WEB" | "SLACK" | "ADMIN";
+  created_at?: string;
+  updated_at?: string;
 };
 
 export type Room = {
