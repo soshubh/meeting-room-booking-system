@@ -5,14 +5,25 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
+  --brand-50: #edf6ff;
+  --brand-100: #d6eaff;
+  --brand-200: #b5dbff;
+  --brand-300: #83c6ff;
+  --brand-400: #48a7ff;
+  --brand-500: #1e83ff;
+  --brand-600: #0665ff;
+  --brand-700: #004be3;
+  --brand-800: #0841c5;
+  --brand-900: #0d3c9b;
+  --brand-950: #0e265d;
   --bg: #f9f9f9;
   --panel: #ffffff;
   --panel-alt: #f5f5f5;
   --line: #ededed;
   --text: #262626;
   --muted: #6b6b6b;
-  --brand: #ff4d00;
-  --brand-soft: #fff0eb;
+  --brand: var(--brand-700);
+  --brand-soft: var(--brand-50);
   --danger: #d92d20;
   --danger-soft: #ffe9e5;
   --warning: #b54708;
@@ -31,30 +42,30 @@
   --card-foreground: #262626;
   --popover: #ffffff;
   --popover-foreground: #262626;
-  --primary: #ff4d00;
+  --primary: var(--brand-700);
   --primary-foreground: #ffffff;
   --secondary: #f5f5f5;
   --secondary-foreground: #262626;
   --muted-foreground: #6b6b6b;
-  --accent: #fff0eb;
-  --accent-foreground: #ff4d00;
+  --accent: var(--brand-50);
+  --accent-foreground: var(--brand-700);
   --destructive: #d92d20;
   --border: #ededed;
   --input: #ededed;
-  --ring: rgba(255, 77, 0, 0.24);
-  --chart-1: #ff4d00;
-  --chart-2: #ff7a3d;
+  --ring: color-mix(in srgb, var(--brand-700) 24%, transparent);
+  --chart-1: var(--brand-700);
+  --chart-2: var(--brand-500);
   --chart-3: #262626;
   --chart-4: #6b6b6b;
-  --chart-5: #b54708;
+  --chart-5: var(--brand-900);
   --sidebar: #ffffff;
   --sidebar-foreground: #262626;
-  --sidebar-primary: #ff4d00;
+  --sidebar-primary: var(--brand-700);
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #fff0eb;
-  --sidebar-accent-foreground: #ff4d00;
+  --sidebar-accent: var(--brand-50);
+  --sidebar-accent-foreground: var(--brand-700);
   --sidebar-border: #ededed;
-  --sidebar-ring: rgba(255, 77, 0, 0.24);
+  --sidebar-ring: color-mix(in srgb, var(--brand-700) 24%, transparent);
 }
 
 * {
@@ -174,7 +185,7 @@ select {
   outline: none;
   border-color: var(--brand);
   background: #fff;
-  box-shadow: 0 0 0 4px rgba(255, 77, 0, 0.12);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand) 12%, transparent);
 }
 
 .employee-navbar__profile {
@@ -193,7 +204,7 @@ select {
   align-items: center;
   justify-content: center;
   border-radius: 999px;
-  border: 1px solid rgba(255, 77, 0, 0.35);
+  border: 1px solid color-mix(in srgb, var(--brand) 35%, transparent);
   background: var(--brand-soft);
   color: var(--brand);
   font-weight: 900;
@@ -1181,7 +1192,7 @@ input.employee-navbar__search {
 .native-select:focus {
   outline: none;
   border-color: var(--brand);
-  box-shadow: 0 0 0 4px rgba(255, 77, 0, 0.12);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand) 12%, transparent);
 }
 
 @media (max-width: 960px) {

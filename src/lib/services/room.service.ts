@@ -7,11 +7,11 @@ type RoomStatus = "ACTIVE" | "INACTIVE" | "MAINTENANCE";
 type AvailabilityInput = {
   start: string;
   end: string;
+  includeAmenities?: boolean;
 };
 
 type UpsertRoomInput = {
   name: string;
-  location: string;
   capacity: number;
   status: RoomStatus;
   amenity_ids?: string[];
@@ -162,6 +162,7 @@ export const getAllRooms = async () => {
 export const getRoomAvailability = async ({
   start,
   end,
+  includeAmenities = true,
 }: AvailabilityInput) => {
   if (!start || !end) {
     throw new AppError("start and end query params are required");
@@ -178,8 +179,12 @@ export const getRoomAvailability = async ({
     throw new AppError("start must be before end");
   }
 
-  const [rooms, overlappingBookings] = await Promise.all([
-    getAllRooms(),
+  const roomsQuery = includeAmenities
+    ? getAllRooms()
+    : supabase.from("rooms").select("*").order("name", { ascending: true });
+
+  const [roomsResult, overlappingBookings] = await Promise.all([
+    roomsQuery,
     supabase
       .from("bookings")
       .select("id, room_id")
@@ -187,6 +192,17 @@ export const getRoomAvailability = async ({
       .lt("start_time", end)
       .gt("end_time", start),
   ]);
+
+  const rooms = includeAmenities
+    ? roomsResult
+    : (roomsResult.data ?? []).map((room) => ({
+        ...room,
+        amenities: [],
+      }));
+
+  if (!includeAmenities && roomsResult.error) {
+    throw new AppError(roomsResult.error.message, 500);
+  }
 
   if (overlappingBookings.error) {
     throw new AppError(overlappingBookings.error.message, 500);
@@ -217,7 +233,6 @@ export const createRoom = async (
     .from("rooms")
     .insert({
       name: input.name,
-      location: input.location,
       capacity: input.capacity,
       status: input.status,
       created_by: actorUserId,
@@ -242,7 +257,6 @@ export const createRoom = async (
     metadata_json: {
       room_id: room.id,
       room_name: room.name,
-      location: room.location,
       capacity: room.capacity,
       status: room.status,
       amenity_ids: amenityIds,
@@ -270,7 +284,6 @@ export const updateRoom = async (
 
   const updatePayload = {
     name: input.name ?? existingRoom.name,
-    location: input.location ?? existingRoom.location,
     capacity: input.capacity ?? existingRoom.capacity,
     status: input.status ?? existingRoom.status,
     updated_by: actorUserId,
@@ -302,7 +315,6 @@ export const updateRoom = async (
     metadata_json: {
       previous_room: {
         name: existingRoom.name,
-        location: existingRoom.location,
         capacity: existingRoom.capacity,
         status: existingRoom.status,
       },
@@ -319,20 +331,60 @@ export const deleteRoom = async (roomId: string, actorUserId: string) => {
   const admin = await ensureUserIsAdmin(actorUserId);
   const room = await getRoomById(roomId);
 
-  const { count, error: bookingsError } = await supabase
+  const { data: roomBookings, error: bookingsError } = await supabase
     .from("bookings")
-    .select("id", { count: "exact", head: true })
+    .select("id, status")
     .eq("room_id", roomId);
 
   if (bookingsError) {
     throw new AppError(bookingsError.message, 500);
   }
 
-  if ((count ?? 0) > 0) {
-    throw new AppError(
-      "Room cannot be deleted because it has booking history. Mark it inactive instead.",
-      409,
+  const preservedBookingIds = (roomBookings ?? []).map((booking) => booking.id);
+  const cancelledBookingIds = (roomBookings ?? [])
+    .filter((booking) => booking.status === "ACTIVE")
+    .map((booking) => booking.id);
+  const cancelledUpcomingBookingCount = (roomBookings ?? []).filter(
+    (booking) => booking.status === "ACTIVE",
+  ).length;
+
+  if (preservedBookingIds.length > 0) {
+    const preservedHistoryBookingIds = preservedBookingIds.filter(
+      (bookingId) => !cancelledBookingIds.includes(bookingId),
     );
+
+    if (cancelledBookingIds.length > 0) {
+      const { error: cancelBookingsError } = await supabase
+        .from("bookings")
+        .update({
+          room_id: null,
+          room_name_snapshot: room.name,
+          room_capacity_snapshot: room.capacity,
+          status: "CANCELLED",
+          updated_at: new Date().toISOString(),
+        })
+        .in("id", cancelledBookingIds);
+
+      if (cancelBookingsError) {
+        throw new AppError(cancelBookingsError.message, 500);
+      }
+    }
+
+    if (preservedHistoryBookingIds.length > 0) {
+      const { error: moveHistoryBookingsError } = await supabase
+        .from("bookings")
+        .update({
+          room_id: null,
+          room_name_snapshot: room.name,
+          room_capacity_snapshot: room.capacity,
+          updated_at: new Date().toISOString(),
+        })
+        .in("id", preservedHistoryBookingIds);
+
+      if (moveHistoryBookingsError) {
+        throw new AppError(moveHistoryBookingsError.message, 500);
+      }
+    }
   }
 
   const { error: roomAmenitiesError } = await supabase
@@ -360,6 +412,8 @@ export const deleteRoom = async (roomId: string, actorUserId: string) => {
     metadata_json: {
       room_id: roomId,
       room_name: room.name,
+      preserved_booking_count: preservedBookingIds.length,
+      cancelled_upcoming_booking_count: cancelledUpcomingBookingCount,
     },
   });
 

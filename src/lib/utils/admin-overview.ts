@@ -5,7 +5,9 @@ export type RoomStatus = "ACTIVE" | "INACTIVE" | "MAINTENANCE";
 
 export type Booking = {
   id: string;
-  room_id: string;
+  room_id: string | null;
+  room_name_snapshot?: string | null;
+  room_capacity_snapshot?: number | null;
   user_id: string;
   start_time: string; // timestamptz ISO string
   end_time: string;
@@ -18,7 +20,6 @@ export type Booking = {
 export type Room = {
   id: string;
   name: string;
-  location: string | null;
   capacity: number;
   status: RoomStatus;
 };
@@ -99,11 +100,11 @@ export function getMinuteBookingData(
   const { start, end } = dayBounds(date);
   const BUCKET_MINUTES = 5;
   const dayBookings = bookings.filter((booking) => {
-    const startTime = new Date(booking.start_time).getTime();
+    const activityTime = new Date(booking.created_at || booking.start_time).getTime();
     return (
       booking.status !== "CANCELLED" &&
-      startTime >= start &&
-      startTime <= end
+      activityTime >= start &&
+      activityTime <= end
     );
   });
 
@@ -118,8 +119,10 @@ export function getMinuteBookingData(
     const slotEndTime = slotEnd.getTime() - 1;
 
     const count = dayBookings.filter((booking) => {
-      const bookingStart = new Date(booking.start_time).getTime();
-      return bookingStart >= slotStartTime && bookingStart <= slotEndTime;
+      const activityTime = new Date(
+        booking.created_at || booking.start_time,
+      ).getTime();
+      return activityTime >= slotStartTime && activityTime <= slotEndTime;
     }).length;
 
     return {
@@ -140,6 +143,7 @@ export function getOverviewRoomCounts(
   const activeBookingRoomIds = new Set(
     getBookingsForDate(bookings, date)
       .filter((b) => b.status === "ACTIVE")
+      .filter((b): b is Booking & { room_id: string } => Boolean(b.room_id))
       .map((b) => b.room_id),
   );
 
@@ -190,7 +194,10 @@ export function getEnrichedBookingsForDate(
   return getBookingsForDate(bookings, date)
     .map((b) => ({
       id: b.id,
-      roomName: roomMap.get(b.room_id) ?? "Unknown room",
+      roomName:
+        (b.room_id ? roomMap.get(b.room_id) : null) ??
+        b.room_name_snapshot ??
+        "Deleted room",
       userName: userMap.get(b.user_id) ?? "Unknown user",
       startTime: new Date(b.start_time),
       endTime: new Date(b.end_time),

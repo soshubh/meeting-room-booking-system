@@ -83,18 +83,6 @@ export function AdminRoomDialog({
             />
           </div>
 
-          <div className="grid gap-2">
-            <Label htmlFor="room-location">Location</Label>
-            <Input
-              id="room-location"
-              value={form.location}
-              onChange={(event) =>
-                onFormChange((current) => ({ ...current, location: event.target.value }))
-              }
-              required
-            />
-          </div>
-
           <div className="form-grid two">
             <div className="grid gap-2">
               <Label htmlFor="room-capacity">Capacity</Label>
@@ -138,16 +126,23 @@ export function AdminRoomDialog({
 
           <div className="grid gap-2">
             <Label>Amenities</Label>
-            <div className="checkbox-grid">
+            <div className="a-toggle-grid" role="group" aria-label="Room amenities">
               {amenities.map((amenity) => (
-                <label key={amenity.id} className="checkbox-chip">
-                  <input
-                    type="checkbox"
-                    checked={form.amenityIds.includes(amenity.id)}
-                    onChange={() => toggleAmenity(amenity.id)}
-                  />
-                  <span>{amenity.name}</span>
-                </label>
+                <button
+                  key={amenity.id}
+                  type="button"
+                  className="a-toggle-chip"
+                  data-state={
+                    form.amenityIds.includes(amenity.id) ? "on" : "off"
+                  }
+                  aria-pressed={form.amenityIds.includes(amenity.id)}
+                  onClick={() => toggleAmenity(amenity.id)}
+                >
+                  <span className="a-toggle-chip__label">{amenity.name}</span>
+                  <span className="a-toggle-chip__track" aria-hidden="true">
+                    <span className="a-toggle-chip__thumb" />
+                  </span>
+                </button>
               ))}
             </div>
           </div>

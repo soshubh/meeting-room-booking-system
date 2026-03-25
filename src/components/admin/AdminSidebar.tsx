@@ -9,6 +9,7 @@ import {
   Calendar01Icon,
   DashboardSquare01Icon,
   Logout03Icon,
+  Mail01Icon,
   Shield01Icon,
 } from "@hugeicons/core-free-icons";
 import { useMemo } from "react";
@@ -32,6 +33,7 @@ const items = [
   { href: "/admin/overview", label: "Overview", icon: DashboardSquare01Icon },
   { href: "/admin/bookings", label: "Bookings", icon: Calendar01Icon },
   { href: "/admin/rooms", label: "Rooms", icon: Shield01Icon },
+  { href: "/admin/notifciation", label: "Notifications", icon: Mail01Icon },
   { href: "/admin/audit-log", label: "Audit log", icon: Audit01Icon },
 ];
 

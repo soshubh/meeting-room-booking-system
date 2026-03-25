@@ -27,7 +27,6 @@ export function AdminRoomCard({
       <div className="a-card__header">
         <div className="a-card__copy">
           <h3 className="a-card__title">{room.name}</h3>
-          {room.location && <p className="a-card__subtitle">{room.location}</p>}
         </div>
         <span className={`a-room-card__badge ${status.class}`}>
           {status.label}

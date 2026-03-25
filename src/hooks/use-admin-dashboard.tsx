@@ -17,6 +17,7 @@ import { adminDashboardService } from "@/lib/services/admin-dashboard.service";
 import type {
   AdminAmenity,
   AdminBooking,
+  AdminNotification,
   AdminRoom,
   AdminUser,
   AuditLog,
@@ -32,10 +33,10 @@ type AdminDashboardContextValue = {
   rooms: AdminRoom[];
   bookings: AdminBooking[];
   logs: AuditLog[];
+  notifications: AdminNotification[];
   refreshDashboard: (options?: { silent?: boolean }) => Promise<void>;
   createRoom: (payload: {
     name: string;
-    location: string;
     capacity: number;
     status: "ACTIVE" | "INACTIVE" | "MAINTENANCE";
     amenity_ids: string[];
@@ -44,7 +45,6 @@ type AdminDashboardContextValue = {
     roomId: string,
     payload: {
       name: string;
-      location: string;
       capacity: number;
       status: "ACTIVE" | "INACTIVE" | "MAINTENANCE";
       amenity_ids: string[];
@@ -68,6 +68,29 @@ type AdminDashboardContextValue = {
     },
   ) => Promise<void>;
   cancelBooking: (bookingId: string) => Promise<void>;
+  createNotification: (payload: {
+    title: string;
+    channel: string;
+    message: string;
+    description?: string;
+    start_time?: string | null;
+    end_time?: string | null;
+    send_time?: string | null;
+    status: "DRAFT" | "SCHEDULED" | "SENT" | "FAILED";
+  }) => Promise<void>;
+  updateNotification: (
+    notificationId: string,
+    payload: {
+      title: string;
+      channel: string;
+      message: string;
+      description?: string;
+      start_time?: string | null;
+      end_time?: string | null;
+      send_time?: string | null;
+      status: "DRAFT" | "SCHEDULED" | "SENT" | "FAILED";
+    },
+  ) => Promise<void>;
   logout: () => Promise<void>;
 };
 
@@ -84,6 +107,7 @@ export function AdminDashboardProvider({ children }: { children: ReactNode }) {
   const [rooms, setRooms] = useState<AdminRoom[]>([]);
   const [bookings, setBookings] = useState<AdminBooking[]>([]);
   const [logs, setLogs] = useState<AuditLog[]>([]);
+  const [notifications, setNotifications] = useState<AdminNotification[]>([]);
 
   const loadDashboardData = useCallback(async ({ silent = false }: { silent?: boolean } = {}) => {
     if (!silent) {
@@ -99,6 +123,7 @@ export function AdminDashboardProvider({ children }: { children: ReactNode }) {
       setRooms(dashboardData.rooms);
       setBookings(dashboardData.bookings);
       setLogs(dashboardData.logs);
+      setNotifications(dashboardData.notifications);
     } finally {
       setDataLoading(false);
       setRefreshing(false);
@@ -159,7 +184,6 @@ export function AdminDashboardProvider({ children }: { children: ReactNode }) {
 
   const createRoom = useCallback(async (payload: {
     name: string;
-    location: string;
     capacity: number;
     status: "ACTIVE" | "INACTIVE" | "MAINTENANCE";
     amenity_ids: string[];
@@ -178,7 +202,6 @@ export function AdminDashboardProvider({ children }: { children: ReactNode }) {
     roomId: string,
     payload: {
       name: string;
-      location: string;
       capacity: number;
       status: "ACTIVE" | "INACTIVE" | "MAINTENANCE";
       amenity_ids: string[];
@@ -252,6 +275,49 @@ export function AdminDashboardProvider({ children }: { children: ReactNode }) {
     }
   }, [loadDashboardData]);
 
+  const createNotification = useCallback(async (payload: {
+    title: string;
+    channel: string;
+    message: string;
+    description?: string;
+    start_time?: string | null;
+    end_time?: string | null;
+    send_time?: string | null;
+    status: "DRAFT" | "SCHEDULED" | "SENT" | "FAILED";
+  }) => {
+    try {
+      await adminDashboardService.createNotification(payload);
+      await loadDashboardData({ silent: true });
+      toast.success(payload.status === "SENT" ? "Notification sent" : "Notification saved");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Notification create failed");
+      throw error;
+    }
+  }, [loadDashboardData]);
+
+  const updateNotification = useCallback(async (
+    notificationId: string,
+    payload: {
+      title: string;
+      channel: string;
+      message: string;
+      description?: string;
+      start_time?: string | null;
+      end_time?: string | null;
+      send_time?: string | null;
+      status: "DRAFT" | "SCHEDULED" | "SENT" | "FAILED";
+    },
+  ) => {
+    try {
+      await adminDashboardService.updateNotification(notificationId, payload);
+      await loadDashboardData({ silent: true });
+      toast.success(payload.status === "SENT" ? "Notification sent" : "Notification updated");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Notification update failed");
+      throw error;
+    }
+  }, [loadDashboardData]);
+
   const logout = useCallback(async () => {
     try {
       await signOut();
@@ -273,6 +339,7 @@ export function AdminDashboardProvider({ children }: { children: ReactNode }) {
       rooms,
       bookings,
       logs,
+      notifications,
       refreshDashboard,
       createRoom,
       updateRoom,
@@ -280,6 +347,8 @@ export function AdminDashboardProvider({ children }: { children: ReactNode }) {
       createBooking,
       updateBooking,
       cancelBooking,
+      createNotification,
+      updateNotification,
       logout,
     }),
     [
@@ -292,6 +361,7 @@ export function AdminDashboardProvider({ children }: { children: ReactNode }) {
       rooms,
       bookings,
       logs,
+      notifications,
       refreshDashboard,
       createRoom,
       updateRoom,
@@ -299,6 +369,8 @@ export function AdminDashboardProvider({ children }: { children: ReactNode }) {
       createBooking,
       updateBooking,
       cancelBooking,
+      createNotification,
+      updateNotification,
       logout,
     ],
   );

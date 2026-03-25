@@ -3,7 +3,6 @@ export type Amenity = { id: string; name: string; icon?: string | null };
 export type Room = {
   id: string;
   name: string;
-  location: string;
   capacity: number;
   status: "ACTIVE" | "INACTIVE" | "MAINTENANCE";
   amenities: Amenity[];
@@ -16,7 +15,9 @@ export type AvailabilityRoom = Room & {
 
 export type Booking = {
   id: string;
-  room_id: string;
+  room_id: string | null;
+  room_name_snapshot?: string | null;
+  room_capacity_snapshot?: number | null;
   start_time: string;
   end_time: string;
   created_at?: string;
@@ -26,7 +27,6 @@ export type Booking = {
   rooms?: {
     id?: string;
     name: string;
-    location: string;
     capacity?: number;
     status?: "ACTIVE" | "INACTIVE" | "MAINTENANCE";
   } | null;

@@ -23,7 +23,11 @@ export function PublicInfoPage({
         <div className="mb-10 flex items-center justify-between gap-4">
           <Image src={Logo} alt="MROS" className="h-7 w-auto" priority />
 
-          <Button asChild variant="link" className="h-auto px-0 text-sm text-muted-foreground">
+          <Button
+            asChild
+            variant="link"
+            className="h-auto px-0 text-sm text-muted-foreground"
+          >
             <Link href="/login">Back to login</Link>
           </Button>
         </div>

@@ -47,7 +47,12 @@ function normalizeBooking(
 
   return {
     id: booking.id,
-    roomName: rooms.find((room) => room.id === booking.room_id)?.name ?? booking.room_id,
+    roomName:
+      (booking.room_id
+        ? rooms.find((room) => room.id === booking.room_id)?.name
+        : null) ??
+      booking.room_name_snapshot ??
+      "Deleted room",
     userName: users.find((user) => user.id === booking.user_id)?.name ?? booking.user_id,
     startTime,
     endTime,

@@ -22,18 +22,27 @@ import type { AdminRoom, RoomFormValue } from "@/lib/types/admin";
 
 const defaultForm: RoomFormValue = {
   name: "",
-  location: "",
   capacity: "",
   status: "ACTIVE",
   amenityIds: [],
 };
 
 export function AdminRoomsSection() {
-  const { amenities, rooms, dataLoading, createRoom, updateRoom, deleteRoom } = useAdminDashboard();
+  const {
+    amenities,
+    rooms,
+    bookings,
+    dataLoading,
+    createRoom,
+    updateRoom,
+    deleteRoom,
+  } = useAdminDashboard();
   const [form, setForm] = useState<RoomFormValue>(defaultForm);
   const [saving, setSaving] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [deleteRoomId, setDeleteRoomId] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState("");
+  const [deleting, setDeleting] = useState(false);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
 
@@ -55,7 +64,6 @@ export function AdminRoomsSection() {
 
         const haystack = [
           room.name,
-          room.location,
           room.status,
           room.amenities.map((item) => item.name).join(" "),
         ]
@@ -66,6 +74,27 @@ export function AdminRoomsSection() {
       })
       .sort((a, b) => a.name.localeCompare(b.name));
   }, [rooms, search, statusFilter]);
+
+  const deleteRoomImpact = useMemo(() => {
+    if (!deleteRoomId) {
+      return null;
+    }
+
+    const now = new Date();
+    const room = rooms.find((item) => item.id === deleteRoomId) ?? null;
+    const upcomingCount = bookings.filter((booking) => {
+      if (booking.room_id !== deleteRoomId || booking.status !== "ACTIVE") {
+        return false;
+      }
+
+      return new Date(booking.start_time) > now;
+    }).length;
+
+    return {
+      room,
+      upcomingCount,
+    };
+  }, [bookings, deleteRoomId, rooms]);
 
   const resetForm = () => {
     setForm(defaultForm);
@@ -81,7 +110,6 @@ export function AdminRoomsSection() {
     setForm({
       id: room.id,
       name: room.name,
-      location: room.location,
       capacity: String(room.capacity),
       status: room.status,
       amenityIds: room.amenities.map((item) => item.id),
@@ -90,6 +118,7 @@ export function AdminRoomsSection() {
   };
 
   const handleDelete = (roomId: string) => {
+    setDeleteError("");
     setDeleteRoomId(roomId);
   };
 
@@ -97,11 +126,22 @@ export function AdminRoomsSection() {
     if (!deleteRoomId) {
       return;
     }
-    await deleteRoom(deleteRoomId);
-    if (form.id === deleteRoomId) {
-      resetForm();
+
+    setDeleting(true);
+    setDeleteError("");
+    try {
+      await deleteRoom(deleteRoomId);
+      if (form.id === deleteRoomId) {
+        resetForm();
+      }
+      setDeleteRoomId(null);
+    } catch (error) {
+      setDeleteError(
+        error instanceof Error ? error.message : "Room delete failed",
+      );
+    } finally {
+      setDeleting(false);
     }
-    setDeleteRoomId(null);
   };
 
   const handleSubmit = async () => {
@@ -109,7 +149,6 @@ export function AdminRoomsSection() {
     try {
       const payload = {
         name: form.name.trim(),
-        location: form.location.trim(),
         capacity: Number(form.capacity),
         status: form.status,
         amenity_ids: form.amenityIds,
@@ -191,6 +230,7 @@ export function AdminRoomsSection() {
         onOpenChange={(open) => {
           if (!open) {
             setDeleteRoomId(null);
+            setDeleteError("");
           }
         }}
       >
@@ -198,18 +238,32 @@ export function AdminRoomsSection() {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete room</AlertDialogTitle>
             <AlertDialogDescription>
-              This will permanently remove the selected room from the admin dashboard.
+              {deleteRoomImpact && deleteRoomImpact.upcomingCount > 0
+                ? `This room has ${deleteRoomImpact.upcomingCount} upcoming ${
+                    deleteRoomImpact.upcomingCount === 1 ? "meeting" : "meetings"
+                  }. Do you want to delete it?`
+                : "This will permanently remove the selected room from the admin dashboard."}
             </AlertDialogDescription>
+            {deleteError ? (
+              <p className="text-xs font-medium text-destructive">{deleteError}</p>
+            ) : null}
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => setDeleteRoomId(null)}>
+            <AlertDialogCancel
+              disabled={deleting}
+              onClick={() => {
+                setDeleteRoomId(null);
+                setDeleteError("");
+              }}
+            >
               Keep room
             </AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
+              disabled={deleting}
               onClick={() => void confirmDelete()}
             >
-              Delete room
+              {deleting ? "Deleting..." : "Delete room"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

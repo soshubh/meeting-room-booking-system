@@ -1,16 +1,16 @@
 :root {
-  --admin-color-primary-50: #fff6ec;
-  --admin-color-primary-100: #ffead3;
-  --admin-color-primary-200: #ffd2a5;
-  --admin-color-primary-300: #ffb26d;
-  --admin-color-primary-400: #ff8632;
-  --admin-color-primary-500: #ff640a;
-  --admin-color-primary-600: #ff4d00;
-  --admin-color-primary-700: #cc3502;
-  --admin-color-primary-800: #a12a0b;
-  --admin-color-primary-900: #82250c;
-  --admin-color-primary-950: #461004;
-  --admin-color-primary: var(--admin-color-primary-600);
+  --admin-color-primary-50: #edf6ff;
+  --admin-color-primary-100: #d6eaff;
+  --admin-color-primary-200: #b5dbff;
+  --admin-color-primary-300: #83c6ff;
+  --admin-color-primary-400: #48a7ff;
+  --admin-color-primary-500: #1e83ff;
+  --admin-color-primary-600: #0665ff;
+  --admin-color-primary-700: #004be3;
+  --admin-color-primary-800: #0841c5;
+  --admin-color-primary-900: #0d3c9b;
+  --admin-color-primary-950: #0e265d;
+  --admin-color-primary: var(--admin-color-primary-700);
   --admin-color-primary-soft: var(--admin-color-primary-50);
   --admin-color-neutral-0: #ffffff;
   --admin-color-neutral-50: #fafafa;
@@ -495,9 +495,67 @@
 }
 
 .admin-audit-page__body,
+.admin-notifciation-page__body,
 .admin-rooms-page__body,
 .admin-bookings-page__body {
   padding: 0 var(--admin-space-7) var(--admin-space-7);
+}
+
+.admin-notification-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--admin-space-6);
+}
+
+.admin-notification-dialog__grid {
+  display: grid;
+  gap: var(--admin-space-4);
+}
+
+.admin-notification-dialog__grid--two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.admin-notification-dialog__grid--three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.admin-notification-dialog__field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--admin-space-2);
+}
+
+.admin-notification-dialog__label {
+  font-size: var(--admin-font-size-xs);
+  font-weight: var(--admin-font-weight-semibold);
+  color: var(--admin-color-neutral-700);
+}
+
+.admin-notification-dialog__textarea {
+  min-height: 128px;
+  resize: vertical;
+  border: var(--admin-border-width) solid var(--admin-color-neutral-200);
+  border-radius: var(--admin-radius-lg);
+  background: var(--admin-color-neutral-0);
+  padding: var(--admin-space-4) var(--admin-space-5);
+  font-size: var(--admin-font-size-sm);
+  color: var(--admin-color-neutral-900);
+  transition:
+    border-color var(--admin-transition-fast),
+    box-shadow var(--admin-transition-fast);
+}
+
+.admin-notification-dialog__textarea:focus {
+  outline: none;
+  border-color: color-mix(
+    in srgb,
+    var(--admin-color-primary) 24%,
+    var(--admin-color-neutral-200)
+  );
+  box-shadow: 0 0 0 3px
+    color-mix(in srgb, var(--admin-color-primary) 12%, transparent);
 }
 
 .a-list {
@@ -759,6 +817,75 @@
   color: var(--admin-color-neutral-600);
 }
 
+.a-notification-card__message {
+  font-size: var(--admin-font-size-sm);
+  line-height: 1.55;
+  color: var(--admin-color-neutral-900);
+}
+
+.a-notification-card__meta {
+  gap: var(--admin-space-2) var(--admin-space-3);
+}
+
+.a-notification-card__badge {
+  flex-shrink: 0;
+  border-radius: var(--admin-radius-sm);
+  padding: 2px var(--admin-space-2);
+  font-size: 11px;
+  font-weight: var(--admin-font-weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border: var(--admin-border-width) solid transparent;
+}
+
+.a-notification-card__badge--draft {
+  background: var(--admin-color-neutral-100);
+  border-color: var(--admin-color-neutral-200);
+  color: var(--admin-color-neutral-600);
+}
+
+.a-notification-card__badge--scheduled {
+  background: color-mix(in srgb, var(--admin-color-primary) 10%, white);
+  border-color: color-mix(in srgb, var(--admin-color-primary) 22%, white);
+  color: var(--admin-color-primary-800);
+}
+
+.a-notification-card__badge--sent {
+  background: color-mix(in srgb, #10b981 10%, white);
+  border-color: color-mix(in srgb, #10b981 20%, white);
+  color: #047857;
+}
+
+.a-notification-card-list__skeleton-line--title {
+  width: 180px;
+  height: 14px;
+}
+
+.a-notification-card-list__skeleton-line--subtitle {
+  width: 110px;
+  height: 12px;
+}
+
+.a-notification-card-list__skeleton-badge {
+  width: 74px;
+  height: 24px;
+}
+
+.a-notification-card-list__skeleton-line--message {
+  width: 100%;
+  height: 14px;
+}
+
+.a-notification-card-list__skeleton-line--description {
+  width: 240px;
+  height: 12px;
+}
+
+.a-notification-card-list__skeleton-line--meta {
+  width: 320px;
+  height: 12px;
+}
+
 .a-log-card--skeleton {
   align-items: center;
 }
@@ -897,6 +1024,82 @@
   display: flex;
   align-items: center;
   gap: var(--admin-space-2);
+}
+
+.a-toggle-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--admin-space-3);
+}
+
+.a-toggle-chip {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--admin-space-4);
+  border: var(--admin-border-width) solid var(--admin-color-neutral-200);
+  border-radius: var(--admin-radius-md);
+  background: var(--admin-color-neutral-0);
+  padding: var(--admin-space-4) var(--admin-space-5);
+  color: var(--admin-color-neutral-700);
+  text-align: left;
+  transition:
+    border-color var(--admin-transition-fast),
+    background-color var(--admin-transition-fast),
+    box-shadow var(--admin-transition-fast),
+    color var(--admin-transition-fast);
+}
+
+.a-toggle-chip:hover {
+  border-color: var(--admin-color-primary-300);
+}
+
+.a-toggle-chip:focus-visible {
+  outline: none;
+  border-color: var(--admin-color-primary);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--admin-color-primary) 12%, transparent);
+}
+
+.a-toggle-chip[data-state="on"] {
+  border-color: var(--admin-color-primary-300);
+  background: var(--admin-color-primary-soft);
+  color: var(--admin-color-primary-900);
+}
+
+.a-toggle-chip__label {
+  font-size: var(--admin-font-size-sm);
+  font-weight: var(--admin-font-weight-medium);
+}
+
+.a-toggle-chip__track {
+  position: relative;
+  flex-shrink: 0;
+  width: 36px;
+  height: 22px;
+  border-radius: var(--admin-radius-pill);
+  background: var(--admin-color-neutral-200);
+  transition: background-color var(--admin-transition-fast);
+}
+
+.a-toggle-chip[data-state="on"] .a-toggle-chip__track {
+  background: var(--admin-color-primary);
+}
+
+.a-toggle-chip__thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--admin-radius-pill);
+  background: var(--admin-color-neutral-0);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+  transition: transform var(--admin-transition-fast);
+}
+
+.a-toggle-chip[data-state="on"] .a-toggle-chip__thumb {
+  transform: translateX(14px);
 }
 
 .a-booking-card-list__skeleton-line--title {

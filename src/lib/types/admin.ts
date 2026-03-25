@@ -16,7 +16,6 @@ export type AdminAmenity = {
 export type AdminRoom = {
   id: string;
   name: string;
-  location: string;
   capacity: number;
   status: "ACTIVE" | "INACTIVE" | "MAINTENANCE";
   amenities: AdminAmenity[];
@@ -26,7 +25,9 @@ export type AdminRoom = {
 
 export type AdminBooking = {
   id: string;
-  room_id: string;
+  room_id: string | null;
+  room_name_snapshot?: string | null;
+  room_capacity_snapshot?: number | null;
   user_id: string;
   start_time: string;
   end_time: string;
@@ -48,6 +49,30 @@ export type AuditLog = {
   created_at: string;
 };
 
+export type AdminNotificationStatus = "DRAFT" | "SCHEDULED" | "SENT" | "FAILED";
+
+export type AdminNotification = {
+  id: string;
+  title: string;
+  channel: string;
+  message: string;
+  description?: string | null;
+  start_time?: string | null;
+  end_time?: string | null;
+  send_time?: string | null;
+  status: AdminNotificationStatus;
+  sent_at?: string | null;
+  slack_channel_id?: string | null;
+  slack_message_ts?: string | null;
+  failure_reason?: string | null;
+  created_by?: string | null;
+  created_by_name?: string | null;
+  updated_by?: string | null;
+  updated_by_name?: string | null;
+  created_at?: string;
+  updated_at?: string;
+};
+
 export type AdminDashboardData = {
   user: ClientAuthUser;
   users: AdminUser[];
@@ -55,12 +80,12 @@ export type AdminDashboardData = {
   rooms: AdminRoom[];
   bookings: AdminBooking[];
   logs: AuditLog[];
+  notifications: AdminNotification[];
 };
 
 export type RoomFormValue = {
   id?: string;
   name: string;
-  location: string;
   capacity: string;
   status: "ACTIVE" | "INACTIVE" | "MAINTENANCE";
   amenityIds: string[];
@@ -72,4 +97,16 @@ export type BookingFormValue = {
   roomId: string;
   startTime: string;
   endTime: string;
+};
+
+export type NotificationFormValue = {
+  id?: string;
+  title: string;
+  channel: string;
+  status: AdminNotificationStatus;
+  startTime: string;
+  endTime: string;
+  sendTime: string;
+  message: string;
+  description: string;
 };

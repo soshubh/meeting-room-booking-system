@@ -3,6 +3,7 @@ import type {
   AdminAmenity,
   AdminBooking,
   AdminDashboardData,
+  AdminNotification,
   AdminRoom,
   AdminUser,
   AuditLog,
@@ -10,7 +11,6 @@ import type {
 
 type RoomPayload = {
   name: string;
-  location: string;
   capacity: number;
   status: "ACTIVE" | "INACTIVE" | "MAINTENANCE";
   amenity_ids: string[];
@@ -22,6 +22,17 @@ type BookingPayload = {
   start_time: string;
   end_time: string;
   source: "ADMIN";
+};
+
+type NotificationPayload = {
+  title: string;
+  channel: string;
+  message: string;
+  description?: string;
+  start_time?: string | null;
+  end_time?: string | null;
+  send_time?: string | null;
+  status: "DRAFT" | "SCHEDULED" | "SENT" | "FAILED";
 };
 
 export const adminDashboardService = {
@@ -68,4 +79,18 @@ export const adminDashboardService = {
     }),
 
   getLogs: () => fetchAuthed<AuditLog[]>("/api/admin/logs"),
+
+  getNotifications: () => fetchAuthed<AdminNotification[]>("/api/admin/notifications"),
+
+  createNotification: (payload: NotificationPayload) =>
+    fetchAuthed<AdminNotification>("/api/admin/notifications", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  updateNotification: (notificationId: string, payload: NotificationPayload) =>
+    fetchAuthed<AdminNotification>(`/api/admin/notifications/${notificationId}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
 };

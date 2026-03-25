@@ -302,7 +302,7 @@ export const getMyBookings = async (userId: string) => {
 
   const { data, error } = await supabase
     .from("bookings")
-    .select("*, rooms(id, name, location, capacity, status)")
+    .select("*, rooms(id, name, capacity, status)")
     .eq("user_id", userId)
     .order("start_time", { ascending: true });
 

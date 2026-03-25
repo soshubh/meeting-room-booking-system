@@ -19,7 +19,7 @@ const MIN_BAR_HEIGHT = 12;
 const chartConfig = {
   bookings: {
     label: "Bookings",
-    color: "#ff4d00",
+    color: "var(--admin-color-primary)",
   },
 } satisfies ChartConfig;
 

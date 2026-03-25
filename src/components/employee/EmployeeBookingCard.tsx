@@ -18,14 +18,6 @@ const sourceLabel: Record<Booking["source"], string> = {
   ADMIN: "admin panel",
 };
 
-const getRoomFloor = (location?: string) => {
-  if (!location) {
-    return "Not set";
-  }
-
-  return location;
-};
-
 export function EmployeeBookingCard({
   booking,
   room,
@@ -35,7 +27,6 @@ export function EmployeeBookingCard({
   const phase = getBookingPhase(booking);
   const showActions = phase === "ONGOING" || phase === "UPCOMING";
   const badgeLabel = phase;
-  const floor = getRoomFloor(room?.location || booking.rooms?.location);
   const amenities =
     room?.amenities?.map((item) => item.name).join(", ") || "None";
   const bookedAt = formatDateTime(booking.created_at || booking.start_time);
@@ -54,11 +45,10 @@ export function EmployeeBookingCard({
       <header className="flex items-start justify-between gap-2">
         <div>
           <h3 className="booking-card__room-name">
-            {booking.rooms?.name || booking.room_id}
+            {booking.rooms?.name || booking.room_name_snapshot || "Deleted room"}
           </h3>
           <div className="booking-card__room-hover">
             <span className="booking-card__hover-label">Room details</span>
-            <span className="booking-card__hover-text">Floor: {floor}</span>
             <span className="booking-card__hover-text">
               Amenities: {amenities}
             </span>

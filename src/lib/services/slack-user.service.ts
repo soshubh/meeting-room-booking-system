@@ -1,6 +1,16 @@
 import { supabase } from "../config/supabase";
 import { AppError } from "../utils/app-error";
+import {
+  renderSlackMessageTemplate,
+  type SlackMessageTemplateName,
+  type SlackMessageTemplateParams,
+} from "../slack/message-templates";
 import { SlackUserInfoResponse } from "../types/slack";
+
+type SlackViewResponse = {
+  id?: string;
+  hash?: string;
+};
 
 const normalizeEmail = (email: string) => email.trim().toLowerCase();
 
@@ -171,11 +181,17 @@ export const openSlackModal = async ({
     }),
   });
 
-  const payload = (await response.json()) as { ok?: boolean; error?: string };
+  const payload = (await response.json()) as {
+    ok?: boolean;
+    error?: string;
+    view?: SlackViewResponse;
+  };
 
   if (!response.ok || !payload.ok) {
     throw new AppError(payload.error || "Failed to open Slack modal", 500);
   }
+
+  return payload.view;
 };
 
 export const updateSlackModal = async ({
@@ -231,7 +247,12 @@ export const postSlackChannelMessage = async ({
     }),
   });
 
-  const payload = (await response.json()) as { ok?: boolean; error?: string };
+  const payload = (await response.json()) as {
+    ok?: boolean;
+    error?: string;
+    ts?: string;
+    channel?: string;
+  };
 
   if (!response.ok || !payload.ok) {
     throw new AppError(
@@ -239,4 +260,91 @@ export const postSlackChannelMessage = async ({
       500,
     );
   }
+
+  return {
+    ts: payload.ts,
+    channel: payload.channel,
+  };
+};
+
+const openSlackDirectMessageChannel = async (slackUserId: string) => {
+  const botToken = getSlackBotToken();
+  const response = await fetch("https://slack.com/api/conversations.open", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${botToken}`,
+      "Content-Type": "application/json; charset=utf-8",
+    },
+    body: JSON.stringify({
+      users: slackUserId,
+    }),
+  });
+
+  const payload = (await response.json()) as {
+    ok?: boolean;
+    error?: string;
+    channel?: { id?: string };
+  };
+
+  if (!response.ok || !payload.ok || !payload.channel?.id) {
+    throw new AppError(payload.error || "Failed to open Slack DM", 500);
+  }
+
+  return payload.channel.id;
+};
+
+export const postSlackDirectMessage = async ({
+  slackUserId,
+  text,
+  blocks,
+}: {
+  slackUserId: string;
+  text: string;
+  blocks?: Array<Record<string, unknown>>;
+}) => {
+  try {
+    const channelId = await openSlackDirectMessageChannel(slackUserId);
+    await postSlackChannelMessage({
+      channelId,
+      text,
+      blocks,
+    });
+  } catch (error) {
+    const isDmScopeIssue =
+      error instanceof AppError &&
+      (error.message === "missing_scope" ||
+        error.message === "channel_not_found" ||
+        error.message === "not_allowed_token_type");
+
+    if (!isDmScopeIssue) {
+      throw error;
+    }
+
+    // Fall back to the user's App Home when Slack does not allow opening a 1:1 DM.
+    await postSlackChannelMessage({
+      channelId: slackUserId,
+      text,
+      blocks,
+    });
+  }
+};
+
+export const sendSlackTemplateDirectMessage = async <
+  T extends SlackMessageTemplateName,
+>({
+  slackUserId,
+  template,
+  params,
+}: {
+  slackUserId: string;
+  template: T;
+  params: SlackMessageTemplateParams[T];
+}) => {
+  const message = renderSlackMessageTemplate(template, params);
+
+  await postSlackDirectMessage({
+    slackUserId,
+    text: message.text,
+    blocks: message.blocks,
+  });
 };

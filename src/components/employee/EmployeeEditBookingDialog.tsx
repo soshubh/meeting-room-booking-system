@@ -56,7 +56,8 @@ export function EmployeeEditBookingDialog({
                   height: 34,
                   borderRadius: 9,
                   background: "var(--brand-soft)",
-                  border: "1px solid rgba(255,77,0,0.15)",
+                  border:
+                    "1px solid color-mix(in srgb, var(--brand) 15%, transparent)",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",

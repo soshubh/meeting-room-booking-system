@@ -61,6 +61,13 @@ export function AdminBookingsSection() {
   const filteredBookings = useMemo(() => {
     const normalizedSearch = search.trim().toLowerCase();
     const now = Date.now();
+    const getBookingActivityTime = (booking: AdminBooking) => {
+      const activityTime = new Date(
+        booking.updated_at || booking.created_at || booking.start_time,
+      ).getTime();
+
+      return Number.isNaN(activityTime) ? 0 : activityTime;
+    };
 
     const effectiveStatus = (booking: AdminBooking) => {
       if (booking.status === "CANCELLED") return "CANCELLED";
@@ -73,36 +80,42 @@ export function AdminBookingsSection() {
       return "UPCOMING";
     };
 
-    return bookings.filter((booking) => {
-      const roomName =
-        rooms.find((room) => room.id === booking.room_id)?.name ?? booking.room_id;
-      const userName =
-        users.find((user) => user.id === booking.user_id)?.name ?? booking.user_id;
-      const computedStatus = effectiveStatus(booking);
+    return bookings
+      .filter((booking) => {
+        const roomName =
+          (booking.room_id
+            ? rooms.find((room) => room.id === booking.room_id)?.name
+            : null) ??
+          booking.room_name_snapshot ??
+          "Deleted room";
+        const userName =
+          users.find((user) => user.id === booking.user_id)?.name ?? booking.user_id;
+        const computedStatus = effectiveStatus(booking);
 
-      const matchesFilter =
-        statusFilter === "ALL" || computedStatus === statusFilter;
+        const matchesFilter =
+          statusFilter === "ALL" || computedStatus === statusFilter;
 
-      if (!matchesFilter) {
-        return false;
-      }
+        if (!matchesFilter) {
+          return false;
+        }
 
-      if (!normalizedSearch) {
-        return true;
-      }
+        if (!normalizedSearch) {
+          return true;
+        }
 
-      const haystack = [
-        roomName,
-        userName,
-        booking.source,
-        booking.status,
-        computedStatus,
-      ]
-        .join(" ")
-        .toLowerCase();
+        const haystack = [
+          roomName,
+          userName,
+          booking.source,
+          booking.status,
+          computedStatus,
+        ]
+          .join(" ")
+          .toLowerCase();
 
-      return haystack.includes(normalizedSearch);
-    });
+        return haystack.includes(normalizedSearch);
+      })
+      .sort((a, b) => getBookingActivityTime(b) - getBookingActivityTime(a));
   }, [bookings, rooms, search, statusFilter, users]);
 
   const resetForm = () => {
