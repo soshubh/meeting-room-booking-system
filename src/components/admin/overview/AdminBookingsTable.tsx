@@ -37,8 +37,15 @@ function normalizeBooking(
 ): BookingRow {
   if (isEnrichedBooking(booking)) {
     return {
-      ...booking,
+      id: booking.id,
+      roomName: booking.roomName,
+      userName: booking.userName,
+      startTime: booking.startTime,
+      endTime: booking.endTime,
+      status: booking.status,
       source: booking.source,
+      durationMinutes: booking.durationMinutes,
+      rawBooking: undefined,
     };
   }
 
