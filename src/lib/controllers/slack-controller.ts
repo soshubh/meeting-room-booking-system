@@ -695,7 +695,7 @@ export const slackInteractionsHandler = async (form: URLSearchParams) => {
         })
         .join("\n");
 
-      await postSlackChannelMessage({
+      void postSlackChannelMessage({
         channelId,
         text: summaryText,
         blocks: [
@@ -710,6 +710,8 @@ export const slackInteractionsHandler = async (form: URLSearchParams) => {
             },
           },
         ],
+      }).catch(() => {
+        // Do not fail the modal submission if the follow-up channel post is slow or rejected.
       });
     }
 
@@ -831,7 +833,7 @@ export const slackInteractionsHandler = async (form: URLSearchParams) => {
   }
 
   if (channelId) {
-    await postSlackChannelMessage({
+    void postSlackChannelMessage({
       channelId,
       text: `<@${slackUserId}> booked ${roomLabel} for ${formatSlackDisplayDateTime(startTime)} to ${formatSlackDisplayDateTime(endTime)}.`,
       blocks: [
@@ -843,6 +845,8 @@ export const slackInteractionsHandler = async (form: URLSearchParams) => {
           },
         },
       ],
+    }).catch(() => {
+      // Do not fail the modal submission if the follow-up channel post is slow or rejected.
     });
   }
 
