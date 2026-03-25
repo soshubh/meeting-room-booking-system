@@ -5,7 +5,6 @@ import { useMemo, useState } from "react";
 import { AdminSection } from "@/components/admin/AdminSection";
 import {
   AdminNotificationDialog,
-  type NotificationFormValue,
   type NotificationStatus,
 } from "@/components/admin/notifications/AdminNotificationDialog";
 import { NotificationCardList } from "@/components/admin/notifications/NotificationCardList";
