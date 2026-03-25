@@ -92,7 +92,7 @@ export function AdminOverviewSection() {
     setForm({
       id: booking.id,
       userId: booking.user_id,
-      roomId: booking.room_id,
+      roomId: booking.room_id ?? "",
       startTime: toLocalInputValue(booking.start_time),
       endTime: toLocalInputValue(booking.end_time),
     });
