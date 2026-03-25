@@ -52,7 +52,18 @@ function normalizeBooking(
       effectiveStatus = "ONGOING";
     else effectiveStatus = "UPCOMING";
 
-    return { ...booking, effectiveStatus };
+    return {
+      id: booking.id,
+      roomName: booking.roomName,
+      userName: booking.userName,
+      startTime: booking.startTime,
+      endTime: booking.endTime,
+      status: booking.status,
+      effectiveStatus,
+      source: booking.source,
+      durationMinutes: booking.durationMinutes,
+      rawBooking: undefined,
+    };
   }
 
   const startTime = new Date(booking.start_time);
