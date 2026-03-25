@@ -856,6 +856,12 @@
   color: #047857;
 }
 
+.a-notification-card__badge--failed {
+  background: color-mix(in srgb, var(--destructive) 10%, white);
+  border-color: color-mix(in srgb, var(--destructive) 20%, white);
+  color: var(--destructive);
+}
+
 .a-notification-card-list__skeleton-line--title {
   width: 180px;
   height: 14px;

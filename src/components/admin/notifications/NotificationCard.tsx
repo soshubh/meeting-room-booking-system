@@ -17,6 +17,7 @@ const statusClassName: Record<NotificationStatus, string> = {
   DRAFT: "a-notification-card__badge a-notification-card__badge--draft",
   SCHEDULED: "a-notification-card__badge a-notification-card__badge--scheduled",
   SENT: "a-notification-card__badge a-notification-card__badge--sent",
+  FAILED: "a-notification-card__badge a-notification-card__badge--failed",
 };
 
 function formatDateTime(value: string) {
