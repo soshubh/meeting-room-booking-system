@@ -162,7 +162,6 @@ export function AdminNotificationsSection() {
     <AdminSection id="notifciation" className="admin-notifciation-page">
       <SectionHeader
         title="Notifications"
-        description="Create and manage channel announcements with clear send windows."
         sticky
         search={
           <input

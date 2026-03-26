@@ -1533,6 +1533,10 @@
   transition: background-color var(--admin-transition-fast);
 }
 
+.admin-booking-timeline__bar--cancelled {
+  background: color-mix(in srgb, var(--admin-color-primary) 18%, white);
+}
+
 .admin-booking-timeline__bar--hovered,
 .admin-booking-timeline__bar:hover,
 .admin-booking-timeline__bar:focus-visible {

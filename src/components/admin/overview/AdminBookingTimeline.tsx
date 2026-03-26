@@ -26,6 +26,7 @@ const chartConfig = {
 type TimelineRow = {
   id: string;
   roomName: string;
+  status: EnrichedBooking["status"];
   startLabel: string;
   endLabel: string;
   startMinute: number;
@@ -52,9 +53,9 @@ export function AdminBookingTimeline({ bookings }: AdminBookingTimelineProps) {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
 
   const rows = useMemo<TimelineRow[]>(() => {
-    const visibleBookings = bookings
-      .filter((b) => b.status !== "CANCELLED")
-      .sort((a, b) => a.startTime.getTime() - b.startTime.getTime());
+    const visibleBookings = [...bookings].sort(
+      (a, b) => a.startTime.getTime() - b.startTime.getTime(),
+    );
 
     const totalRows = visibleBookings.length;
     const gapPercent =
@@ -75,6 +76,7 @@ export function AdminBookingTimeline({ bookings }: AdminBookingTimelineProps) {
         return {
           id: b.id,
           roomName: b.roomName,
+          status: b.status,
           startLabel: formatTime(b.startTime),
           endLabel: formatTime(b.endTime),
           startMinute,
@@ -128,7 +130,11 @@ export function AdminBookingTimeline({ bookings }: AdminBookingTimelineProps) {
             <button
               key={row.id}
               type="button"
-              className={`admin-booking-timeline__bar${hoveredId === row.id ? " admin-booking-timeline__bar--hovered" : ""}`}
+              className={`admin-booking-timeline__bar${
+                row.status === "CANCELLED"
+                  ? " admin-booking-timeline__bar--cancelled"
+                  : ""
+              }${hoveredId === row.id ? " admin-booking-timeline__bar--hovered" : ""}`}
               style={{
                 left: `${row.left}%`,
                 width: `${row.width}%`,

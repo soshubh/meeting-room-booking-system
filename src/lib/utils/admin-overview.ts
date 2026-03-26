@@ -58,7 +58,7 @@ export type EnrichedBooking = {
   startTime: Date;
   endTime: Date;
   status: BookingStatus;
-  source: string;
+  source: "WEB" | "SLACK" | "ADMIN";
   durationMinutes: number;
   rawBooking?: Booking;
 };
@@ -101,11 +101,7 @@ export function getMinuteBookingData(
   const BUCKET_MINUTES = 5;
   const dayBookings = bookings.filter((booking) => {
     const activityTime = new Date(booking.created_at || booking.start_time).getTime();
-    return (
-      booking.status !== "CANCELLED" &&
-      activityTime >= start &&
-      activityTime <= end
-    );
+    return activityTime >= start && activityTime <= end;
   });
 
   return Array.from({ length: (24 * 60) / BUCKET_MINUTES }, (_, index) => {
