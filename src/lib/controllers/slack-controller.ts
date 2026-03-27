@@ -758,6 +758,9 @@ export const slackInteractionsHandler = async (form: URLSearchParams) => {
       : {};
 
     if (payload.view?.id) {
+      const viewId = payload.view.id;
+      const viewHash = payload.view.hash;
+
       void (async () => {
         const updatedView = await buildBookingModalView({
           startTime,
@@ -774,8 +777,8 @@ export const slackInteractionsHandler = async (form: URLSearchParams) => {
         });
 
         await updateSlackModal({
-          viewId: payload.view.id as string,
-          hash: payload.view.hash,
+          viewId,
+          hash: viewHash,
           view: updatedView,
         });
       })().catch(() => {
