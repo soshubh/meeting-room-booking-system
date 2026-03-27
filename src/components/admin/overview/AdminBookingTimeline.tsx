@@ -14,8 +14,7 @@ type AdminBookingTimelineProps = {
 };
 
 const DAY_MINUTES = 24 * 60;
-const ROW_GAP = 6;
-const MIN_BAR_HEIGHT = 12;
+const ROW_GAP = 4;
 const chartConfig = {
   bookings: {
     label: "Bookings",
@@ -58,38 +57,33 @@ export function AdminBookingTimeline({ bookings }: AdminBookingTimelineProps) {
     );
 
     const totalRows = visibleBookings.length;
-    const gapPercent =
-      totalRows > 1 ? ((totalRows - 1) * ROW_GAP) / totalRows : 0;
-    const rowHeightPercent = Math.max(
-      (100 - gapPercent) / Math.max(totalRows, 1),
-      MIN_BAR_HEIGHT,
-    );
+    const totalGap = Math.max(totalRows - 1, 0) * ROW_GAP;
 
     return visibleBookings.map((b, i) => {
-        const startMinute = toMinuteOfDay(b.startTime);
-        const endMinute = Math.max(startMinute + 5, toMinuteOfDay(b.endTime));
-        const topPercent =
-          totalRows <= 1
-            ? 0
-            : i * rowHeightPercent + (i * ROW_GAP * 100) / 250;
+      const startMinute = toMinuteOfDay(b.startTime);
+      const endMinute = Math.max(startMinute + 5, toMinuteOfDay(b.endTime));
+      const rowHeight =
+        totalRows === 1
+          ? "100%"
+          : `calc((100% - ${totalGap}px) / ${totalRows})`;
 
-        return {
-          id: b.id,
-          roomName: b.roomName,
-          status: b.status,
-          startLabel: formatTime(b.startTime),
-          endLabel: formatTime(b.endTime),
-          startMinute,
-          endMinute,
-          left: (startMinute / DAY_MINUTES) * 100,
-          width: ((endMinute - startMinute) / DAY_MINUTES) * 100,
-          top: `${topPercent}%`,
-          height:
-            totalRows === 1
-              ? "100%"
-              : `calc((100% - ${(totalRows - 1) * ROW_GAP}px) / ${totalRows})`,
-        };
-      });
+      return {
+        id: b.id,
+        roomName: b.roomName,
+        status: b.status,
+        startLabel: formatTime(b.startTime),
+        endLabel: formatTime(b.endTime),
+        startMinute,
+        endMinute,
+        left: (startMinute / DAY_MINUTES) * 100,
+        width: ((endMinute - startMinute) / DAY_MINUTES) * 100,
+        top:
+          totalRows === 1
+            ? "0"
+            : `calc(${i} * ((100% - ${totalGap}px) / ${totalRows}) + ${i * ROW_GAP}px)`,
+        height: rowHeight,
+      };
+    });
   }, [bookings]);
 
   const hovered = rows.find((r) => r.id === hoveredId) ?? null;
