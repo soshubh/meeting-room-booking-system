@@ -711,24 +711,26 @@ export const slackInteractionsHandler = async (form: URLSearchParams) => {
         })
         .join("\n");
 
-      void postSlackChannelMessage({
-        channelId,
-        text: summaryText,
-        blocks: [
-          {
-            type: "section",
-            text: {
-              type: "mrkdwn",
-              text:
-                selectedBookings.length === 1
-                  ? summaryText.replace(" for ", " *for* ").replace(" to ", " *to* ")
-                  : `${summaryText}\n${detailLines}`,
+      try {
+        await postSlackChannelMessage({
+          channelId,
+          text: summaryText,
+          blocks: [
+            {
+              type: "section",
+              text: {
+                type: "mrkdwn",
+                text:
+                  selectedBookings.length === 1
+                    ? summaryText.replace(" for ", " *for* ").replace(" to ", " *to* ")
+                    : `${summaryText}\n${detailLines}`,
+              },
             },
-          },
-        ],
-      }).catch(() => {
-        // Do not fail the modal submission if the follow-up channel post is slow or rejected.
-      });
+          ],
+        });
+      } catch {
+        // Keep the cancellation successful even if the channel announcement fails.
+      }
     }
 
     return NextResponse.json({
@@ -858,21 +860,23 @@ export const slackInteractionsHandler = async (form: URLSearchParams) => {
   }
 
   if (channelId) {
-    void postSlackChannelMessage({
-      channelId,
-      text: `<@${slackUserId}> booked ${roomLabel} for ${formatSlackDisplayDateTime(startTime)} to ${formatSlackDisplayDateTime(endTime)}.`,
-      blocks: [
-        {
-          type: "section",
-          text: {
-            type: "mrkdwn",
-            text: `<@${slackUserId}> booked *${roomLabel}* for *${formatSlackDisplayDateTime(startTime)}* to *${formatSlackDisplayDateTime(endTime)}*.`,
+    try {
+      await postSlackChannelMessage({
+        channelId,
+        text: `<@${slackUserId}> booked ${roomLabel} for ${formatSlackDisplayDateTime(startTime)} to ${formatSlackDisplayDateTime(endTime)}.`,
+        blocks: [
+          {
+            type: "section",
+            text: {
+              type: "mrkdwn",
+              text: `<@${slackUserId}> booked *${roomLabel}* for *${formatSlackDisplayDateTime(startTime)}* to *${formatSlackDisplayDateTime(endTime)}*.`,
+            },
           },
-        },
-      ],
-    }).catch(() => {
-      // Do not fail the modal submission if the follow-up channel post is slow or rejected.
-    });
+        ],
+      });
+    } catch {
+      // Keep the booking successful even if the channel announcement fails.
+    }
   }
 
   return NextResponse.json({
