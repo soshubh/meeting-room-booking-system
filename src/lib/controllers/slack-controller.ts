@@ -569,20 +569,15 @@ export const slackCommandHandler = async (form: URLSearchParams) => {
     if (openedView?.id) {
       const openedViewId = openedView.id;
       const openedViewHash = openedView.hash;
+      const hydratedView = await buildCancelModalView({
+        userId: internalUser.id,
+        channelId,
+      });
 
-      void (async () => {
-        const hydratedView = await buildCancelModalView({
-          userId: internalUser.id,
-          channelId,
-        });
-
-        await updateSlackModal({
-          viewId: openedViewId,
-          hash: openedViewHash,
-          view: hydratedView,
-        });
-      })().catch(() => {
-        // Do not fail the initial slash command response if modal hydration is slow.
+      await updateSlackModal({
+        viewId: openedViewId,
+        hash: openedViewHash,
+        view: hydratedView,
       });
     }
 
@@ -609,22 +604,17 @@ export const slackCommandHandler = async (form: URLSearchParams) => {
   if (openedView?.id) {
     const openedViewId = openedView.id;
     const openedViewHash = openedView.hash;
+    const hydratedView = await buildBookingModalView({
+      startTime: defaultRange.startTime,
+      endTime: defaultRange.endTime,
+      channelId,
+      userId: internalUser.id,
+    });
 
-    void (async () => {
-      const hydratedView = await buildBookingModalView({
-        startTime: defaultRange.startTime,
-        endTime: defaultRange.endTime,
-        channelId,
-        userId: internalUser.id,
-      });
-
-      await updateSlackModal({
-        viewId: openedViewId,
-        hash: openedViewHash,
-        view: hydratedView,
-      });
-    })().catch(() => {
-      // Do not fail the initial slash command response if modal hydration is slow.
+    await updateSlackModal({
+      viewId: openedViewId,
+      hash: openedViewHash,
+      view: hydratedView,
     });
   }
 
@@ -760,29 +750,24 @@ export const slackInteractionsHandler = async (form: URLSearchParams) => {
     if (payload.view?.id) {
       const viewId = payload.view.id;
       const viewHash = payload.view.hash;
+      const updatedView = await buildBookingModalView({
+        startTime,
+        endTime,
+        selectedRoomId,
+        channelId:
+          typeof privateMetadata.channelId === "string"
+            ? privateMetadata.channelId
+            : undefined,
+        userId:
+          typeof privateMetadata.userId === "string"
+            ? privateMetadata.userId
+            : undefined,
+      });
 
-      void (async () => {
-        const updatedView = await buildBookingModalView({
-          startTime,
-          endTime,
-          selectedRoomId,
-          channelId:
-            typeof privateMetadata.channelId === "string"
-              ? privateMetadata.channelId
-              : undefined,
-          userId:
-            typeof privateMetadata.userId === "string"
-              ? privateMetadata.userId
-              : undefined,
-        });
-
-        await updateSlackModal({
-          viewId,
-          hash: viewHash,
-          view: updatedView,
-        });
-      })().catch(() => {
-        // Do not fail the interaction acknowledgement if modal refresh is slow.
+      await updateSlackModal({
+        viewId,
+        hash: viewHash,
+        view: updatedView,
       });
     }
 
