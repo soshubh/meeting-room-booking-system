@@ -567,6 +567,9 @@ export const slackCommandHandler = async (form: URLSearchParams) => {
     });
 
     if (openedView?.id) {
+      const openedViewId = openedView.id;
+      const openedViewHash = openedView.hash;
+
       void (async () => {
         const hydratedView = await buildCancelModalView({
           userId: internalUser.id,
@@ -574,8 +577,8 @@ export const slackCommandHandler = async (form: URLSearchParams) => {
         });
 
         await updateSlackModal({
-          viewId: openedView.id,
-          hash: openedView.hash,
+          viewId: openedViewId,
+          hash: openedViewHash,
           view: hydratedView,
         });
       })().catch(() => {
@@ -604,6 +607,9 @@ export const slackCommandHandler = async (form: URLSearchParams) => {
   });
 
   if (openedView?.id) {
+    const openedViewId = openedView.id;
+    const openedViewHash = openedView.hash;
+
     void (async () => {
       const hydratedView = await buildBookingModalView({
         startTime: defaultRange.startTime,
@@ -613,8 +619,8 @@ export const slackCommandHandler = async (form: URLSearchParams) => {
       });
 
       await updateSlackModal({
-        viewId: openedView.id,
-        hash: openedView.hash,
+        viewId: openedViewId,
+        hash: openedViewHash,
         view: hydratedView,
       });
     })().catch(() => {
@@ -684,7 +690,7 @@ export const slackInteractionsHandler = async (form: URLSearchParams) => {
         bookingIds.map((bookingId) =>
           cancelBooking({
             booking_id: bookingId,
-            actor_user_id: internalUser.id,
+            actor_user_id: internalUserId,
             source: "SLACK",
           }),
         ),
