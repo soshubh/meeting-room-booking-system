@@ -271,11 +271,13 @@ const buildBookingModalView = async ({
   endTime,
   selectedRoomId,
   channelId,
+  userId,
 }: {
   startTime?: string;
   endTime?: string;
   selectedRoomId?: string;
   channelId?: string;
+  userId?: string;
 }) => {
   const defaultRange = getDefaultSlackBookingRange();
   const effectiveStartTime = startTime ?? defaultRange.startTime;
@@ -307,6 +309,7 @@ const buildBookingModalView = async ({
       startTime: effectiveStartTime,
       endTime: effectiveEndTime,
       channelId,
+      userId,
     }),
     title: { type: "plain_text", text: "Book Room" },
     submit: { type: "plain_text", text: "Continue" },
@@ -370,10 +373,12 @@ const buildInitialBookingModalView = ({
   startTime,
   endTime,
   channelId,
+  userId,
 }: {
   startTime: string;
   endTime: string;
   channelId?: string;
+  userId?: string;
 }) => ({
   type: "modal",
   callback_id: BOOK_ROOM_CALLBACK,
@@ -381,6 +386,7 @@ const buildInitialBookingModalView = ({
     startTime,
     endTime,
     channelId,
+    userId,
   }),
   title: { type: "plain_text", text: "Book Room" },
   submit: { type: "plain_text", text: "Continue" },
@@ -561,15 +567,19 @@ export const slackCommandHandler = async (form: URLSearchParams) => {
     });
 
     if (openedView?.id) {
-      const hydratedView = await buildCancelModalView({
-        userId: internalUser.id,
-        channelId,
-      });
+      void (async () => {
+        const hydratedView = await buildCancelModalView({
+          userId: internalUser.id,
+          channelId,
+        });
 
-      await updateSlackModal({
-        viewId: openedView.id,
-        hash: openedView.hash,
-        view: hydratedView,
+        await updateSlackModal({
+          viewId: openedView.id,
+          hash: openedView.hash,
+          view: hydratedView,
+        });
+      })().catch(() => {
+        // Do not fail the initial slash command response if modal hydration is slow.
       });
     }
 
@@ -577,10 +587,12 @@ export const slackCommandHandler = async (form: URLSearchParams) => {
   }
 
   const defaultRange = getDefaultSlackBookingRange();
+  const internalUser = await resolveOrLinkSlackUser(slackUserId);
   const initialView = buildInitialBookingModalView({
     startTime: defaultRange.startTime,
     endTime: defaultRange.endTime,
     channelId,
+    userId: internalUser.id,
   });
 
   const openedView = await openSlackModal({
@@ -592,16 +604,21 @@ export const slackCommandHandler = async (form: URLSearchParams) => {
   });
 
   if (openedView?.id) {
-    const hydratedView = await buildBookingModalView({
-      startTime: defaultRange.startTime,
-      endTime: defaultRange.endTime,
-      channelId,
-    });
+    void (async () => {
+      const hydratedView = await buildBookingModalView({
+        startTime: defaultRange.startTime,
+        endTime: defaultRange.endTime,
+        channelId,
+        userId: internalUser.id,
+      });
 
-    await updateSlackModal({
-      viewId: openedView.id,
-      hash: openedView.hash,
-      view: hydratedView,
+      await updateSlackModal({
+        viewId: openedView.id,
+        hash: openedView.hash,
+        view: hydratedView,
+      });
+    })().catch(() => {
+      // Do not fail the initial slash command response if modal hydration is slow.
     });
   }
 
@@ -635,17 +652,20 @@ export const slackInteractionsHandler = async (form: URLSearchParams) => {
       return NextResponse.json({});
     }
 
-    const internalUser = await resolveOrLinkSlackUser(slackUserId);
     const values = payload.view?.state?.values ?? {};
     const privateMetadata = payload.view?.private_metadata
       ? JSON.parse(payload.view.private_metadata)
       : {};
+    const internalUserId =
+      typeof privateMetadata.userId === "string" && privateMetadata.userId
+        ? privateMetadata.userId
+        : (await resolveOrLinkSlackUser(slackUserId)).id;
     const channelId =
       typeof privateMetadata.channelId === "string" ? privateMetadata.channelId : "";
     const bookingIds = getSelectedBookingIdsFromState(values).filter(
       (bookingId) => bookingId !== "__no_bookings__" && bookingId !== "__loading__",
     );
-    const cancelableBookings = await getCancelableBookings(internalUser.id);
+    const cancelableBookings = await getCancelableBookings(internalUserId);
     const selectedBookings = cancelableBookings.filter((booking) =>
       bookingIds.includes(booking.id),
     );
@@ -731,21 +751,29 @@ export const slackInteractionsHandler = async (form: URLSearchParams) => {
       ? JSON.parse(payload.view.private_metadata)
       : {};
 
-    const updatedView = await buildBookingModalView({
-      startTime,
-      endTime,
-      selectedRoomId,
-      channelId:
-        typeof privateMetadata.channelId === "string"
-          ? privateMetadata.channelId
-          : undefined,
-    });
-
     if (payload.view?.id) {
-      await updateSlackModal({
-        viewId: payload.view.id,
-        hash: payload.view.hash,
-        view: updatedView,
+      void (async () => {
+        const updatedView = await buildBookingModalView({
+          startTime,
+          endTime,
+          selectedRoomId,
+          channelId:
+            typeof privateMetadata.channelId === "string"
+              ? privateMetadata.channelId
+              : undefined,
+          userId:
+            typeof privateMetadata.userId === "string"
+              ? privateMetadata.userId
+              : undefined,
+        });
+
+        await updateSlackModal({
+          viewId: payload.view.id as string,
+          hash: payload.view.hash,
+          view: updatedView,
+        });
+      })().catch(() => {
+        // Do not fail the interaction acknowledgement if modal refresh is slow.
       });
     }
 
@@ -756,7 +784,6 @@ export const slackInteractionsHandler = async (form: URLSearchParams) => {
     return NextResponse.json({});
   }
 
-  const internalUser = await resolveOrLinkSlackUser(slackUserId);
   const values = payload.view?.state?.values ?? {};
   const { startTime, endTime } = getSelectedTimeRangeFromState({ values });
   const roomId = getRoomSelectionFromState(values);
@@ -764,6 +791,10 @@ export const slackInteractionsHandler = async (form: URLSearchParams) => {
   const privateMetadata = payload.view?.private_metadata
     ? JSON.parse(payload.view.private_metadata)
     : {};
+  const internalUserId =
+    typeof privateMetadata.userId === "string" && privateMetadata.userId
+      ? privateMetadata.userId
+      : (await resolveOrLinkSlackUser(slackUserId)).id;
   const channelId =
     typeof privateMetadata.channelId === "string" ? privateMetadata.channelId : "";
 
@@ -794,7 +825,7 @@ export const slackInteractionsHandler = async (form: URLSearchParams) => {
   try {
     await createBooking({
       room_id: roomId,
-      user_id: internalUser.id,
+      user_id: internalUserId,
       start_time: startTime,
       end_time: endTime,
       source: "SLACK",
