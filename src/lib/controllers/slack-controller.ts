@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { AppError } from "@/lib/utils/app-error";
 import {
   openSlackModal,
@@ -202,6 +202,28 @@ const formatSlackOptionDateTime = (isoString: string) =>
     minute: "2-digit",
     hour12: true,
   }).format(new Date(isoString));
+
+const queueSlackChannelMessage = ({
+  channelId,
+  text,
+  blocks,
+}: {
+  channelId: string;
+  text: string;
+  blocks?: Array<Record<string, unknown>>;
+}) => {
+  after(async () => {
+    try {
+      await postSlackChannelMessage({
+        channelId,
+        text,
+        blocks,
+      });
+    } catch {
+      // Keep Slack modal actions successful even if the announcement fails.
+    }
+  });
+};
 
 const getCancelableBookings = async (userId: string) => {
   const now = Date.now();
@@ -711,26 +733,22 @@ export const slackInteractionsHandler = async (form: URLSearchParams) => {
         })
         .join("\n");
 
-      try {
-        await postSlackChannelMessage({
-          channelId,
-          text: summaryText,
-          blocks: [
-            {
-              type: "section",
-              text: {
-                type: "mrkdwn",
-                text:
-                  selectedBookings.length === 1
-                    ? summaryText.replace(" for ", " *for* ").replace(" to ", " *to* ")
-                    : `${summaryText}\n${detailLines}`,
-              },
+      queueSlackChannelMessage({
+        channelId,
+        text: summaryText,
+        blocks: [
+          {
+            type: "section",
+            text: {
+              type: "mrkdwn",
+              text:
+                selectedBookings.length === 1
+                  ? summaryText.replace(" for ", " *for* ").replace(" to ", " *to* ")
+                  : `${summaryText}\n${detailLines}`,
             },
-          ],
-        });
-      } catch {
-        // Keep the cancellation successful even if the channel announcement fails.
-      }
+          },
+        ],
+      });
     }
 
     return NextResponse.json({
@@ -860,23 +878,19 @@ export const slackInteractionsHandler = async (form: URLSearchParams) => {
   }
 
   if (channelId) {
-    try {
-      await postSlackChannelMessage({
-        channelId,
-        text: `<@${slackUserId}> booked ${roomLabel} for ${formatSlackDisplayDateTime(startTime)} to ${formatSlackDisplayDateTime(endTime)}.`,
-        blocks: [
-          {
-            type: "section",
-            text: {
-              type: "mrkdwn",
-              text: `<@${slackUserId}> booked *${roomLabel}* for *${formatSlackDisplayDateTime(startTime)}* to *${formatSlackDisplayDateTime(endTime)}*.`,
-            },
+    queueSlackChannelMessage({
+      channelId,
+      text: `<@${slackUserId}> booked ${roomLabel} for ${formatSlackDisplayDateTime(startTime)} to ${formatSlackDisplayDateTime(endTime)}.`,
+      blocks: [
+        {
+          type: "section",
+          text: {
+            type: "mrkdwn",
+            text: `<@${slackUserId}> booked *${roomLabel}* for *${formatSlackDisplayDateTime(startTime)}* to *${formatSlackDisplayDateTime(endTime)}*.`,
           },
-        ],
-      });
-    } catch {
-      // Keep the booking successful even if the channel announcement fails.
-    }
+        },
+      ],
+    });
   }
 
   return NextResponse.json({
