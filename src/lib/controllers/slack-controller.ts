@@ -434,76 +434,6 @@ const buildBookingModalView = async ({
   };
 };
 
-const buildInitialBookingModalView = ({
-  startTime,
-  endTime,
-  channelId,
-  userId,
-}: {
-  startTime: string;
-  endTime: string;
-  channelId?: string;
-  userId?: string;
-}) => ({
-  type: "modal",
-  callback_id: BOOK_ROOM_CALLBACK,
-  private_metadata: JSON.stringify({
-    startTime,
-    endTime,
-    channelId,
-    userId,
-  }),
-  title: { type: "plain_text", text: "Book Room" },
-  submit: { type: "plain_text", text: "Continue" },
-  close: { type: "plain_text", text: "Close" },
-  blocks: [
-    {
-      type: "input",
-      block_id: "start_time_block",
-      dispatch_action: true,
-      label: { type: "plain_text", text: "Start date and time" },
-      element: {
-        type: "datetimepicker",
-        action_id: "start_time",
-        initial_date_time: toUnixSeconds(startTime),
-      },
-    },
-    {
-      type: "input",
-      block_id: "end_time_block",
-      dispatch_action: true,
-      label: { type: "plain_text", text: "End date and time" },
-      element: {
-        type: "datetimepicker",
-        action_id: "end_time",
-        initial_date_time: toUnixSeconds(endTime),
-      },
-    },
-    {
-      type: "input",
-      block_id: "room_select_block",
-      label: { type: "plain_text", text: "Available room" },
-      element: {
-        type: "static_select",
-        action_id: "room_select",
-        placeholder: {
-          type: "plain_text",
-          text: "Loading available rooms...",
-        },
-        options: [
-          {
-            text: {
-              type: "plain_text",
-              text: "Loading available rooms...",
-            },
-            value: "__loading__",
-          },
-        ],
-      },
-    },
-  ],
-});
-
 const buildCancelModalView = async ({
   userId,
   channelId,
@@ -593,37 +523,20 @@ export const slackCommandHandler = async (form: URLSearchParams) => {
 
   const defaultRange = getDefaultSlackBookingRange();
   const internalUser = await resolveOrLinkSlackUser(slackUserId);
-  const initialView = buildInitialBookingModalView({
+  const bookingView = await buildBookingModalView({
     startTime: defaultRange.startTime,
     endTime: defaultRange.endTime,
     channelId,
     userId: internalUser.id,
   });
 
-  const openedView = await openSlackModal({
+  await openSlackModal({
     triggerId,
     title: "Book Room",
     callbackId: BOOK_ROOM_CALLBACK,
-    blocks: initialView.blocks as Array<Record<string, unknown>>,
-    privateMetadata: initialView.private_metadata,
+    blocks: bookingView.blocks as Array<Record<string, unknown>>,
+    privateMetadata: bookingView.private_metadata,
   });
-
-  if (openedView?.id) {
-    const openedViewId = openedView.id;
-    const openedViewHash = openedView.hash;
-    const hydratedView = await buildBookingModalView({
-      startTime: defaultRange.startTime,
-      endTime: defaultRange.endTime,
-      channelId,
-      userId: internalUser.id,
-    });
-
-    await updateSlackModal({
-      viewId: openedViewId,
-      hash: openedViewHash,
-      view: hydratedView,
-    });
-  }
 
   return new NextResponse("", { status: 200 });
 };
