@@ -61,6 +61,8 @@ const SLACK_DISPLAY_TIME_ZONE = "Asia/Kolkata";
 const SLACK_BOOKING_PAST_GRACE_MINUTES = 5;
 const SLACK_MIN_BOOKING_DURATION_MINUTES = 5;
 const SLACK_DEFAULT_BOOKING_DURATION_HOURS = 1;
+const SLACK_USER_OVERLAP_MESSAGE =
+  "You already have a room booking in this time range. Please choose another time or cancel/update your existing booking.";
 
 const parseSlackDateTimeFromUnix = (value?: number) => {
   if (!value) return undefined;
@@ -259,6 +261,35 @@ const buildCancelBookingOptions = async (userId: string) => {
   });
 };
 
+const userHasOverlappingBooking = async ({
+  userId,
+  startTime,
+  endTime,
+}: {
+  userId?: string;
+  startTime?: string;
+  endTime?: string;
+}) => {
+  if (!userId || !startTime || !endTime) {
+    return false;
+  }
+
+  const bookings = await getMyBookings(userId);
+  const nextStart = new Date(startTime).getTime();
+  const nextEnd = new Date(endTime).getTime();
+
+  return bookings.some((booking) => {
+    if (booking.status !== "ACTIVE") {
+      return false;
+    }
+
+    const bookingStart = new Date(booking.start_time).getTime();
+    const bookingEnd = new Date(booking.end_time).getTime();
+
+    return bookingStart < nextEnd && bookingEnd > nextStart;
+  });
+};
+
 const getRoomOptions = async ({
   startTime,
   endTime,
@@ -308,12 +339,22 @@ const buildBookingModalView = async ({
     startTime: effectiveStartTime,
     endTime: effectiveEndTime,
   });
-  const roomOptions = await getRoomOptions({
+  const hasUserOverlap = await userHasOverlappingBooking({
+    userId,
     startTime: effectiveStartTime,
     endTime: effectiveEndTime,
   });
+  const roomOptions =
+    !validationErrors && !hasUserOverlap
+      ? await getRoomOptions({
+          startTime: effectiveStartTime,
+          endTime: effectiveEndTime,
+        })
+      : [];
   const roomPlaceholderText = validationErrors
     ? "Pick valid start and end time first"
+    : hasUserOverlap
+      ? "You already have a room booking"
     : roomOptions.length > 0
       ? "Choose a room"
       : "No rooms available for selected time";
@@ -371,7 +412,7 @@ const buildBookingModalView = async ({
             text: roomPlaceholderText,
           },
           options:
-            roomOptions.length > 0
+            !validationErrors && !hasUserOverlap && roomOptions.length > 0
               ? roomOptions
               : [
                   {
@@ -379,6 +420,8 @@ const buildBookingModalView = async ({
                       type: "plain_text",
                       text: validationErrors
                         ? "No room options yet"
+                        : hasUserOverlap
+                          ? "You already have a room booking"
                         : "No rooms available",
                     },
                     value: "__no_room_options__",
@@ -520,49 +563,6 @@ const buildCancelModalView = async ({
   };
 };
 
-const buildInitialCancelModalView = ({
-  userId,
-  channelId,
-}: {
-  userId: string;
-  channelId?: string;
-}) => ({
-  type: "modal",
-  callback_id: CANCEL_ROOM_CALLBACK,
-  private_metadata: JSON.stringify({
-    userId,
-    channelId,
-  }),
-  title: { type: "plain_text", text: "Cancel bookings" },
-  submit: { type: "plain_text", text: "Cancel selected" },
-  close: { type: "plain_text", text: "Close" },
-  blocks: [
-    {
-      type: "input",
-      block_id: "booking_select_block",
-      label: { type: "plain_text", text: "Select bookings to cancel" },
-      optional: true,
-      element: {
-        type: "multi_static_select",
-        action_id: "booking_select",
-        placeholder: {
-          type: "plain_text",
-          text: "Loading your bookings...",
-        },
-        options: [
-          {
-            text: {
-              type: "plain_text",
-              text: "Loading your bookings...",
-            },
-            value: "__loading__",
-          },
-        ],
-      },
-    },
-  ],
-});
-
 export const slackCommandHandler = async (form: URLSearchParams) => {
   const slackUserId = form.get("user_id");
   const triggerId = form.get("trigger_id");
@@ -575,33 +575,18 @@ export const slackCommandHandler = async (form: URLSearchParams) => {
 
   if (command.includes("cancel")) {
     const internalUser = await resolveOrLinkSlackUser(slackUserId);
-    const initialView = buildInitialCancelModalView({
+    const cancelView = await buildCancelModalView({
       userId: internalUser.id,
       channelId,
     });
 
-    const openedView = await openSlackModal({
+    await openSlackModal({
       triggerId,
       title: "Cancel bookings",
       callbackId: CANCEL_ROOM_CALLBACK,
-      blocks: initialView.blocks as Array<Record<string, unknown>>,
-      privateMetadata: initialView.private_metadata,
+      blocks: cancelView.blocks as Array<Record<string, unknown>>,
+      privateMetadata: cancelView.private_metadata,
     });
-
-    if (openedView?.id) {
-      const openedViewId = openedView.id;
-      const openedViewHash = openedView.hash;
-      const hydratedView = await buildCancelModalView({
-        userId: internalUser.id,
-        channelId,
-      });
-
-      await updateSlackModal({
-        viewId: openedViewId,
-        hash: openedViewHash,
-        view: hydratedView,
-      });
-    }
 
     return new NextResponse("", { status: 200 });
   }
@@ -863,6 +848,13 @@ export const slackInteractionsHandler = async (form: URLSearchParams) => {
         return NextResponse.json({
           response_action: "errors",
           errors: { end_time_block: message },
+        });
+      }
+
+      if (message === SLACK_USER_OVERLAP_MESSAGE) {
+        return NextResponse.json({
+          response_action: "errors",
+          errors: { room_select_block: message },
         });
       }
 
