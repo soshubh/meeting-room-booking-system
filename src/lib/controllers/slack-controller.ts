@@ -313,7 +313,7 @@ const getRoomOptions = async ({
     .map((room: SlackRoomOption) => ({
       text: {
         type: "plain_text",
-        text: `${room.name} | cap ${room.capacity}`,
+        text: `${room.name} | capacity ${room.capacity}`,
       },
       value: room.id,
     }));
