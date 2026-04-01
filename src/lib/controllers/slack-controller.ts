@@ -184,17 +184,6 @@ const getSlackValidationErrors = ({
   return null;
 };
 
-const formatSlackDisplayDateTime = (isoString: string) =>
-  new Intl.DateTimeFormat("en-IN", {
-    timeZone: SLACK_DISPLAY_TIME_ZONE,
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-  }).format(new Date(isoString));
-
 const formatSlackOptionDateTime = (isoString: string) =>
   new Intl.DateTimeFormat("en-IN", {
     timeZone: SLACK_DISPLAY_TIME_ZONE,
@@ -204,6 +193,39 @@ const formatSlackOptionDateTime = (isoString: string) =>
     minute: "2-digit",
     hour12: true,
   }).format(new Date(isoString));
+
+const formatSlackDisplayDate = (isoString: string) =>
+  new Intl.DateTimeFormat("en-IN", {
+    timeZone: SLACK_DISPLAY_TIME_ZONE,
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  }).format(new Date(isoString));
+
+const formatSlackDisplayTime = (isoString: string) =>
+  new Intl.DateTimeFormat("en-IN", {
+    timeZone: SLACK_DISPLAY_TIME_ZONE,
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  }).format(new Date(isoString));
+
+const formatSlackBookingAnnouncement = ({
+  slackUserId,
+  action,
+  roomName,
+  capacity,
+  startTime,
+  endTime,
+}: {
+  slackUserId: string;
+  action: "booked" | "cancelled";
+  roomName: string;
+  capacity?: number | null;
+  startTime: string;
+  endTime: string;
+}) =>
+  `${action === "booked" ? ":calendar:" : ":warning:"} <@${slackUserId}> ${action} | *${roomName}*${capacity ? ` • Capacity ${capacity}` : ""} | ${formatSlackDisplayDate(startTime)} | ${formatSlackDisplayTime(startTime)} to ${formatSlackDisplayTime(endTime)}`;
 
 const queueSlackChannelMessage = ({
   channelId,
@@ -617,17 +639,41 @@ export const slackInteractionsHandler = async (form: URLSearchParams) => {
       });
     }
 
-    if (channelId) {
+  if (channelId) {
       const summaryText =
         selectedBookings.length === 1
-          ? `<@${slackUserId}> cancelled ${selectedBookings[0].rooms?.name || selectedBookings[0].room_name_snapshot || "Deleted room"} for ${formatSlackDisplayDateTime(selectedBookings[0].start_time)} to ${formatSlackDisplayDateTime(selectedBookings[0].end_time)}.`
-          : `<@${slackUserId}> cancelled ${selectedBookings.length} room bookings.`;
+          ? formatSlackBookingAnnouncement({
+              slackUserId,
+              action: "cancelled",
+              roomName:
+                selectedBookings[0].rooms?.name ||
+                selectedBookings[0].room_name_snapshot ||
+                "Deleted room",
+              capacity:
+                typeof selectedBookings[0].rooms?.capacity === "number"
+                  ? selectedBookings[0].rooms.capacity
+                  : selectedBookings[0].room_capacity_snapshot,
+              startTime: selectedBookings[0].start_time,
+              endTime: selectedBookings[0].end_time,
+            })
+          : `:warning: <@${slackUserId}> cancelled ${selectedBookings.length} room bookings.`;
       const detailLines = selectedBookings
         .map((booking) => {
           const roomName =
             booking.rooms?.name || booking.room_name_snapshot || "Deleted room";
+          const capacity =
+            typeof booking.rooms?.capacity === "number"
+              ? booking.rooms.capacity
+              : booking.room_capacity_snapshot;
 
-          return `• *${roomName}* for *${formatSlackDisplayDateTime(booking.start_time)}* to *${formatSlackDisplayDateTime(booking.end_time)}*`;
+          return formatSlackBookingAnnouncement({
+            slackUserId,
+            action: "cancelled",
+            roomName,
+            capacity,
+            startTime: booking.start_time,
+            endTime: booking.end_time,
+          });
         })
         .join("\n");
 
@@ -641,7 +687,7 @@ export const slackInteractionsHandler = async (form: URLSearchParams) => {
               type: "mrkdwn",
               text:
                 selectedBookings.length === 1
-                  ? summaryText.replace(" for ", " *for* ").replace(" to ", " *to* ")
+                  ? summaryText
                   : `${summaryText}\n${detailLines}`,
             },
           },
@@ -783,15 +829,25 @@ export const slackInteractionsHandler = async (form: URLSearchParams) => {
   }
 
   if (channelId) {
+    const roomName = roomLabel.split("|")[0]?.trim() || roomLabel;
+    const capacityMatch = roomLabel.match(/capacity\s+(\d+)/i);
+    const bookingMessage = formatSlackBookingAnnouncement({
+      slackUserId,
+      action: "booked",
+      roomName,
+      capacity: capacityMatch ? Number(capacityMatch[1]) : null,
+      startTime,
+      endTime,
+    });
     queueSlackChannelMessage({
       channelId,
-      text: `<@${slackUserId}> booked ${roomLabel} for ${formatSlackDisplayDateTime(startTime)} to ${formatSlackDisplayDateTime(endTime)}.`,
+      text: bookingMessage,
       blocks: [
         {
           type: "section",
           text: {
             type: "mrkdwn",
-            text: `<@${slackUserId}> booked *${roomLabel}* for *${formatSlackDisplayDateTime(startTime)}* to *${formatSlackDisplayDateTime(endTime)}*.`,
+            text: bookingMessage,
           },
         },
       ],
