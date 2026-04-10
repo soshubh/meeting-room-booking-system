@@ -19,6 +19,7 @@ import type {
   AdminBooking,
   AdminNotification,
   AdminRoom,
+  SlackUserSyncResult,
   AdminUser,
   AuditLog,
 } from "@/lib/types/admin";
@@ -35,6 +36,7 @@ type AdminDashboardContextValue = {
   logs: AuditLog[];
   notifications: AdminNotification[];
   refreshDashboard: (options?: { silent?: boolean }) => Promise<void>;
+  syncSlackUsers: () => Promise<SlackUserSyncResult>;
   createRoom: (payload: {
     name: string;
     capacity: number;
@@ -178,6 +180,20 @@ export function AdminDashboardProvider({ children }: { children: ReactNode }) {
       }
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Refresh failed");
+      throw error;
+    }
+  }, [loadDashboardData]);
+
+  const syncSlackUsers = useCallback(async () => {
+    try {
+      const result = await adminDashboardService.syncSlackUsers();
+      await loadDashboardData({ silent: true });
+      toast.success(
+        `Slack users synced: ${result.createdCount} added, ${result.updatedCount} updated`,
+      );
+      return result;
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Slack sync failed");
       throw error;
     }
   }, [loadDashboardData]);
@@ -341,6 +357,7 @@ export function AdminDashboardProvider({ children }: { children: ReactNode }) {
       logs,
       notifications,
       refreshDashboard,
+      syncSlackUsers,
       createRoom,
       updateRoom,
       deleteRoom,
@@ -363,6 +380,7 @@ export function AdminDashboardProvider({ children }: { children: ReactNode }) {
       logs,
       notifications,
       refreshDashboard,
+      syncSlackUsers,
       createRoom,
       updateRoom,
       deleteRoom,

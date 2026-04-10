@@ -2,6 +2,8 @@ import type { ClientAuthUser } from "@/lib/client-auth";
 
 export type AdminUser = ClientAuthUser & {
   slack_user_id?: string | null;
+  slack_team_id?: string | null;
+  slack_linked_at?: string | null;
   created_at?: string;
   updated_at?: string;
 };
@@ -81,6 +83,14 @@ export type AdminDashboardData = {
   bookings: AdminBooking[];
   logs: AuditLog[];
   notifications: AdminNotification[];
+};
+
+export type SlackUserSyncResult = {
+  teamId: string;
+  syncedCount: number;
+  createdCount: number;
+  updatedCount: number;
+  skippedCount: number;
 };
 
 export type RoomFormValue = {

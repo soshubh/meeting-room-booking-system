@@ -5,6 +5,7 @@ import type {
   AdminDashboardData,
   AdminNotification,
   AdminRoom,
+  SlackUserSyncResult,
   AdminUser,
   AuditLog,
 } from "@/lib/types/admin";
@@ -39,6 +40,11 @@ export const adminDashboardService = {
   getDashboard: () => fetchAuthed<AdminDashboardData>("/api/admin/dashboard"),
 
   getUsers: () => fetchAuthed<AdminUser[]>("/api/users"),
+
+  syncSlackUsers: () =>
+    fetchAuthed<SlackUserSyncResult>("/api/admin/users/sync-slack", {
+      method: "POST",
+    }),
 
   getAmenities: () => fetchAuthed<AdminAmenity[]>("/api/amenities"),
 

@@ -451,6 +451,14 @@
   padding: 0;
 }
 
+.admin-section-header__action > [data-slot="button"].admin-section-header__text-action {
+  width: auto;
+  min-width: 0;
+  height: var(--admin-control-height);
+  padding: 0 var(--admin-space-5);
+  border-radius: var(--admin-radius-pill);
+}
+
 .admin-section-control {
   height: var(--admin-control-height);
   border: var(--admin-border-width) solid var(--admin-color-neutral-200);

@@ -35,7 +35,9 @@ export const getAuditLogs = async (actorUserId: string) => {
 export const getUsers = async (role?: "USER" | "ADMIN") => {
   let query = supabase
     .from("users")
-    .select("id, name, email, slack_user_id, role, created_at, updated_at")
+    .select(
+      "id, name, email, slack_user_id, slack_team_id, slack_linked_at, role, created_at, updated_at",
+    )
     .order("name", { ascending: true });
 
   if (role) {

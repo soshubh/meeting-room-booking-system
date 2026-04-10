@@ -5,7 +5,8 @@ import {
   type SlackMessageTemplateName,
   type SlackMessageTemplateParams,
 } from "../slack/message-templates";
-import { SlackUserInfoResponse } from "../types/slack";
+import { SlackUserInfoResponse, SlackUsersListResponse } from "../types/slack";
+import type { SlackUserSyncResult } from "../types/admin";
 
 type SlackViewResponse = {
   id?: string;
@@ -13,6 +14,16 @@ type SlackViewResponse = {
 };
 
 const normalizeEmail = (email: string) => email.trim().toLowerCase();
+
+const getSlackTeamId = () => {
+  const teamId = process.env.SLACK_TEAM_ID;
+
+  if (!teamId) {
+    throw new AppError("SLACK_TEAM_ID is missing", 500);
+  }
+
+  return teamId;
+};
 
 const getSlackBotToken = () => {
   const botToken = process.env.SLACK_BOT_TOKEN;
@@ -50,19 +61,93 @@ const fetchSlackUserInfo = async (slackUserId: string) => {
   return payload.user;
 };
 
+const getSlackDisplayName = (
+  slackUser: NonNullable<SlackUserInfoResponse["user"]>,
+) =>
+  slackUser.real_name ||
+  slackUser.profile?.real_name ||
+  slackUser.profile?.display_name ||
+  slackUser.profile?.email ||
+  slackUser.id;
+
+const fetchSlackWorkspaceUsers = async () => {
+  const botToken = getSlackBotToken();
+  const members: Array<NonNullable<SlackUserInfoResponse["user"]>> = [];
+  let cursor = "";
+
+  do {
+    const params = new URLSearchParams({ limit: "200" });
+
+    if (cursor) {
+      params.set("cursor", cursor);
+    }
+
+    const response = await fetch(
+      `https://slack.com/api/users.list?${params.toString()}`,
+      {
+        headers: {
+          Authorization: `Bearer ${botToken}`,
+        },
+      },
+    );
+
+    const payload = (await response.json()) as SlackUsersListResponse;
+
+    if (!response.ok || !payload.ok) {
+      throw new AppError(
+        payload.error || "Failed to fetch Slack workspace users",
+        500,
+      );
+    }
+
+    members.push(...(payload.members ?? []));
+    cursor = payload.response_metadata?.next_cursor?.trim() || "";
+  } while (cursor);
+
+  return members;
+};
+
 export const resolveOrLinkSlackUser = async (slackUserId: string) => {
-  const { data: existingSlackUser, error: existingSlackUserError } = await supabase
+  const slackTeamId = getSlackTeamId();
+  const { data: existingSlackUsers, error: existingSlackUserError } = await supabase
     .from("users")
     .select("*")
     .eq("slack_user_id", slackUserId)
-    .maybeSingle();
+    .limit(10);
 
   if (existingSlackUserError) {
     throw new AppError(existingSlackUserError.message, 500);
   }
 
+  const existingSlackUser =
+    (existingSlackUsers ?? []).find(
+      (user) => user.slack_team_id === slackTeamId,
+    ) ?? (existingSlackUsers ?? []).find((user) => !user.slack_team_id);
+
   if (existingSlackUser) {
-    return existingSlackUser;
+    if (existingSlackUser.slack_team_id === slackTeamId) {
+      return existingSlackUser;
+    }
+
+    const { data: relinkedUser, error: relinkedUserError } = await supabase
+      .from("users")
+      .update({
+        slack_team_id: slackTeamId,
+        slack_linked_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", existingSlackUser.id)
+      .select("*")
+      .single();
+
+    if (relinkedUserError || !relinkedUser) {
+      throw new AppError(
+        relinkedUserError?.message || "Failed to refresh Slack user link",
+        500,
+      );
+    }
+
+    return relinkedUser;
   }
 
   const slackUser = await fetchSlackUserInfo(slackUserId);
@@ -76,11 +161,7 @@ export const resolveOrLinkSlackUser = async (slackUserId: string) => {
   }
 
   const normalizedEmail = normalizeEmail(email);
-  const displayName =
-    slackUser.real_name ||
-    slackUser.profile?.real_name ||
-    slackUser.profile?.display_name ||
-    normalizedEmail;
+  const displayName = getSlackDisplayName(slackUser);
 
   const { data: usersByEmail, error: usersByEmailError } = await supabase
     .from("users")
@@ -98,8 +179,9 @@ export const resolveOrLinkSlackUser = async (slackUserId: string) => {
       .from("users")
       .update({
         slack_user_id: slackUserId,
+        slack_team_id: slackTeamId,
         slack_linked_at: new Date().toISOString(),
-        name: matchedUser.name || displayName,
+        name: displayName,
         updated_at: new Date().toISOString(),
       })
       .eq("id", matchedUser.id)
@@ -123,6 +205,7 @@ export const resolveOrLinkSlackUser = async (slackUserId: string) => {
       name: displayName,
       role: "USER",
       slack_user_id: slackUserId,
+      slack_team_id: slackTeamId,
       slack_linked_at: new Date().toISOString(),
     })
     .select("*")
@@ -136,6 +219,137 @@ export const resolveOrLinkSlackUser = async (slackUserId: string) => {
   }
 
   return createdUser;
+};
+
+export const syncSlackWorkspaceUsers = async (): Promise<SlackUserSyncResult> => {
+  const slackTeamId = getSlackTeamId();
+  const syncedAt = new Date().toISOString();
+  const slackUsers = await fetchSlackWorkspaceUsers();
+
+  const workspaceUsers = new Map<
+    string,
+    {
+      slackUserId: string;
+      email: string;
+      name: string;
+    }
+  >();
+  let skippedCount = 0;
+
+  for (const slackUser of slackUsers) {
+    if (slackUser.deleted || slackUser.is_bot) {
+      skippedCount += 1;
+      continue;
+    }
+
+    const email = slackUser.profile?.email;
+
+    if (!email) {
+      skippedCount += 1;
+      continue;
+    }
+
+    const normalizedEmail = normalizeEmail(email);
+    workspaceUsers.set(normalizedEmail, {
+      slackUserId: slackUser.id,
+      email: normalizedEmail,
+      name: getSlackDisplayName(slackUser),
+    });
+  }
+
+  const emails = [...workspaceUsers.keys()];
+
+  if (emails.length === 0) {
+    return {
+      teamId: slackTeamId,
+      syncedCount: 0,
+      createdCount: 0,
+      updatedCount: 0,
+      skippedCount,
+    };
+  }
+
+  const { data: existingUsers, error: existingUsersError } = await supabase
+    .from("users")
+    .select("*")
+    .in("email", emails);
+
+  if (existingUsersError) {
+    throw new AppError(existingUsersError.message, 500);
+  }
+
+  const existingUsersByEmail = new Map(
+    (existingUsers ?? []).map((user) => [normalizeEmail(user.email), user]),
+  );
+
+  let createdCount = 0;
+  let updatedCount = 0;
+
+  await Promise.all(
+    emails.map(async (email) => {
+      const workspaceUser = workspaceUsers.get(email);
+
+      if (!workspaceUser) {
+        return;
+      }
+
+      const existingUser = existingUsersByEmail.get(email);
+
+      if (existingUser) {
+        const nextValues = {
+          name: workspaceUser.name,
+          slack_user_id: workspaceUser.slackUserId,
+          slack_team_id: slackTeamId,
+          slack_linked_at: syncedAt,
+          updated_at: syncedAt,
+        };
+
+        const needsUpdate =
+          existingUser.name !== nextValues.name ||
+          existingUser.slack_user_id !== nextValues.slack_user_id ||
+          existingUser.slack_team_id !== nextValues.slack_team_id;
+
+        if (!needsUpdate) {
+          return;
+        }
+
+        const { error: updateError } = await supabase
+          .from("users")
+          .update(nextValues)
+          .eq("id", existingUser.id);
+
+        if (updateError) {
+          throw new AppError(updateError.message, 500);
+        }
+
+        updatedCount += 1;
+        return;
+      }
+
+      const { error: insertError } = await supabase.from("users").insert({
+        email: workspaceUser.email,
+        name: workspaceUser.name,
+        role: "USER",
+        slack_user_id: workspaceUser.slackUserId,
+        slack_team_id: slackTeamId,
+        slack_linked_at: syncedAt,
+      });
+
+      if (insertError) {
+        throw new AppError(insertError.message, 500);
+      }
+
+      createdCount += 1;
+    }),
+  );
+
+  return {
+    teamId: slackTeamId,
+    syncedCount: createdCount + updatedCount,
+    createdCount,
+    updatedCount,
+    skippedCount,
+  };
 };
 
 export const openSlackModal = async ({

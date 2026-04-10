@@ -10,6 +10,7 @@ import { AdminBookingTimeline } from "@/components/admin/overview/AdminBookingTi
 import { AdminOverviewChart } from "@/components/admin/overview/AdminOverviewChart";
 import { AdminOverviewStatCard } from "@/components/admin/overview/AdminOverviewStatCard";
 import { OverviewPanel } from "@/components/admin/overview/OverviewPanel";
+import { Button } from "@/components/ui/button";
 import { useAdminDashboard } from "@/hooks/use-admin-dashboard";
 import type { AdminBooking, BookingFormValue } from "@/lib/types/admin";
 import { toIso, toLocalInputValue } from "@/lib/utils/employee";
@@ -36,14 +37,22 @@ function getLocalDateInputValue(date = new Date()) {
 }
 
 export function AdminOverviewSection() {
-  const { rooms, bookings, users, dataLoading, updateBooking, cancelBooking } =
-    useAdminDashboard();
+  const {
+    rooms,
+    bookings,
+    users,
+    dataLoading,
+    updateBooking,
+    cancelBooking,
+    syncSlackUsers,
+  } = useAdminDashboard();
 
   const [selectedDate, setSelectedDate] = useState<string>(() =>
     getLocalDateInputValue(),
   );
   const [form, setForm] = useState<BookingFormValue>(defaultForm);
   const [saving, setSaving] = useState(false);
+  const [syncingSlackUsers, setSyncingSlackUsers] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [formError, setFormError] = useState("");
 
@@ -107,6 +116,15 @@ export function AdminOverviewSection() {
     await cancelBooking(bookingId);
     if (form.id === bookingId) {
       resetForm();
+    }
+  };
+
+  const handleSyncSlackUsers = async () => {
+    setSyncingSlackUsers(true);
+    try {
+      await syncSlackUsers();
+    } finally {
+      setSyncingSlackUsers(false);
     }
   };
 
@@ -185,6 +203,18 @@ export function AdminOverviewSection() {
       <SectionHeader
         sticky
         title="Overview"
+        actions={
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="admin-section-header__text-action"
+            onClick={() => void handleSyncSlackUsers()}
+            disabled={syncingSlackUsers}
+          >
+            {syncingSlackUsers ? "Syncing..." : "Sync Slack users"}
+          </Button>
+        }
         calendar={
           <input
             type="date"

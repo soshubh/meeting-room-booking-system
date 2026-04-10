@@ -17,11 +17,22 @@ export type SlackUserInfoResponse = {
   error?: string;
   user?: {
     id: string;
+    deleted?: boolean;
+    is_bot?: boolean;
     real_name?: string;
     profile?: {
       email?: string;
       real_name?: string;
       display_name?: string;
     };
+  };
+};
+
+export type SlackUsersListResponse = {
+  ok: boolean;
+  error?: string;
+  members?: Array<NonNullable<SlackUserInfoResponse["user"]>>;
+  response_metadata?: {
+    next_cursor?: string;
   };
 };
