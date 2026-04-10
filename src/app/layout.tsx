@@ -3,7 +3,7 @@ import "./globals.css";
 import { ToastBridge } from "@/components/app/ToastBridge";
 
 export const metadata: Metadata = {
-  title: "Meeting Room Booking System",
+  title: "Meeting Room Booking",
   description: "Internal meeting room booking system",
   icons: {
     icon: "/Favicon.png",
