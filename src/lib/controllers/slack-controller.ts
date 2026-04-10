@@ -544,12 +544,10 @@ export const slackCommandHandler = async (form: URLSearchParams) => {
   }
 
   const defaultRange = getDefaultSlackBookingRange();
-  const internalUser = await resolveOrLinkSlackUser(slackUserId);
   const bookingView = await buildBookingModalView({
     startTime: defaultRange.startTime,
     endTime: defaultRange.endTime,
     channelId,
-    userId: internalUser.id,
   });
 
   await openSlackModal({
