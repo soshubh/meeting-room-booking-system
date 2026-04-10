@@ -1,8 +1,8 @@
 import { after, NextResponse } from "next/server";
+import { sendBookingAnnouncement } from "@/lib/services/booking-announcement.service";
 import { AppError } from "@/lib/utils/app-error";
 import {
   openSlackModal,
-  postSlackChannelMessage,
   resolveOrLinkSlackUser,
   updateSlackModal,
 } from "@/lib/services/slack-user.service";
@@ -109,9 +109,6 @@ const getSelectedTimeRangeFromState = ({
 const getRoomSelectionFromState = (values: SlackViewStateValues) =>
   values.room_select_block?.room_select?.selected_option?.value || "";
 
-const getRoomSelectionLabelFromState = (values: SlackViewStateValues) =>
-  values.room_select_block?.room_select?.selected_option?.text?.text || "Room";
-
 const getSelectedBookingIdsFromState = (values: SlackViewStateValues) =>
   values.booking_select_block?.booking_select?.selected_options
     ?.map((option) => option.value)
@@ -193,61 +190,6 @@ const formatSlackOptionDateTime = (isoString: string) =>
     minute: "2-digit",
     hour12: true,
   }).format(new Date(isoString));
-
-const formatSlackDisplayDate = (isoString: string) =>
-  new Intl.DateTimeFormat("en-IN", {
-    timeZone: SLACK_DISPLAY_TIME_ZONE,
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  }).format(new Date(isoString));
-
-const formatSlackDisplayTime = (isoString: string) =>
-  new Intl.DateTimeFormat("en-IN", {
-    timeZone: SLACK_DISPLAY_TIME_ZONE,
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-  }).format(new Date(isoString));
-
-const formatSlackBookingAnnouncement = ({
-  slackUserId,
-  action,
-  roomName,
-  capacity,
-  startTime,
-  endTime,
-}: {
-  slackUserId: string;
-  action: "booked" | "cancelled";
-  roomName: string;
-  capacity?: number | null;
-  startTime: string;
-  endTime: string;
-}) =>
-  `${action === "booked" ? ":calendar:" : ":warning:"} <@${slackUserId}> ${action} | *${roomName}*${capacity ? ` • Capacity ${capacity}` : ""} | ${formatSlackDisplayDate(startTime)} | ${formatSlackDisplayTime(startTime)} to ${formatSlackDisplayTime(endTime)}`;
-
-const queueSlackChannelMessage = ({
-  channelId,
-  text,
-  blocks,
-}: {
-  channelId: string;
-  text: string;
-  blocks?: Array<Record<string, unknown>>;
-}) => {
-  after(async () => {
-    try {
-      await postSlackChannelMessage({
-        channelId,
-        text,
-        blocks,
-      });
-    } catch {
-      // Keep Slack modal actions successful even if the announcement fails.
-    }
-  });
-};
 
 const getCancelableBookings = async (userId: string) => {
   const now = Date.now();
@@ -736,8 +678,6 @@ export const slackInteractionsHandler = async (form: URLSearchParams) => {
       typeof privateMetadata.userId === "string" && privateMetadata.userId
         ? privateMetadata.userId
         : (await resolveOrLinkSlackUser(slackUserId)).id;
-    const channelId =
-      typeof privateMetadata.channelId === "string" ? privateMetadata.channelId : "";
     const bookingIds = getSelectedBookingIdsFromState(values).filter(
       (bookingId) => bookingId !== "__no_bookings__" && bookingId !== "__loading__",
     );
@@ -777,61 +717,17 @@ export const slackInteractionsHandler = async (form: URLSearchParams) => {
       });
     }
 
-  if (channelId) {
-      const summaryText =
-        selectedBookings.length === 1
-          ? formatSlackBookingAnnouncement({
-              slackUserId,
-              action: "cancelled",
-              roomName:
-                selectedBookings[0].rooms?.name ||
-                selectedBookings[0].room_name_snapshot ||
-                "Deleted room",
-              capacity:
-                typeof selectedBookings[0].rooms?.capacity === "number"
-                  ? selectedBookings[0].rooms.capacity
-                  : selectedBookings[0].room_capacity_snapshot,
-              startTime: selectedBookings[0].start_time,
-              endTime: selectedBookings[0].end_time,
-            })
-          : `:warning: <@${slackUserId}> cancelled ${selectedBookings.length} room bookings.`;
-      const detailLines = selectedBookings
-        .map((booking) => {
-          const roomName =
-            booking.rooms?.name || booking.room_name_snapshot || "Deleted room";
-          const capacity =
-            typeof booking.rooms?.capacity === "number"
-              ? booking.rooms.capacity
-              : booking.room_capacity_snapshot;
-
-          return formatSlackBookingAnnouncement({
-            slackUserId,
+    after(async () => {
+      await Promise.allSettled(
+        selectedBookings.map((booking) =>
+          sendBookingAnnouncement({
+            bookingId: booking.id,
             action: "cancelled",
-            roomName,
-            capacity,
-            startTime: booking.start_time,
-            endTime: booking.end_time,
-          });
-        })
-        .join("\n");
-
-      queueSlackChannelMessage({
-        channelId,
-        text: summaryText,
-        blocks: [
-          {
-            type: "section",
-            text: {
-              type: "mrkdwn",
-              text:
-                selectedBookings.length === 1
-                  ? summaryText
-                  : `${summaryText}\n${detailLines}`,
-            },
-          },
-        ],
-      });
-    }
+            source: "SLACK",
+          }),
+        ),
+      );
+    });
 
     return NextResponse.json({
       response_action: "clear",
@@ -892,7 +788,6 @@ export const slackInteractionsHandler = async (form: URLSearchParams) => {
   const values = payload.view?.state?.values ?? {};
   const { startTime, endTime } = getSelectedTimeRangeFromState({ values });
   const roomId = getRoomSelectionFromState(values);
-  const roomLabel = getRoomSelectionLabelFromState(values);
   const privateMetadata = payload.view?.private_metadata
     ? JSON.parse(payload.view.private_metadata)
     : {};
@@ -900,9 +795,6 @@ export const slackInteractionsHandler = async (form: URLSearchParams) => {
     typeof privateMetadata.userId === "string" && privateMetadata.userId
       ? privateMetadata.userId
       : (await resolveOrLinkSlackUser(slackUserId)).id;
-  const channelId =
-    typeof privateMetadata.channelId === "string" ? privateMetadata.channelId : "";
-
   const validationErrors = getSlackValidationErrors({ startTime, endTime });
   if (validationErrors) {
     return NextResponse.json({
@@ -927,14 +819,17 @@ export const slackInteractionsHandler = async (form: URLSearchParams) => {
     });
   }
 
+  let createdBookingId = "";
+
   try {
-    await createBooking({
+    const booking = await createBooking({
       room_id: roomId,
       user_id: internalUserId,
       start_time: startTime,
       end_time: endTime,
       source: "SLACK",
     });
+    createdBookingId = booking.id;
   } catch (error) {
     if (error instanceof AppError) {
       const message = error.message;
@@ -975,31 +870,21 @@ export const slackInteractionsHandler = async (form: URLSearchParams) => {
     throw error;
   }
 
-  if (channelId) {
-    const roomName = roomLabel.split("|")[0]?.trim() || roomLabel;
-    const capacityMatch = roomLabel.match(/capacity\s+(\d+)/i);
-    const bookingMessage = formatSlackBookingAnnouncement({
-      slackUserId,
-      action: "booked",
-      roomName,
-      capacity: capacityMatch ? Number(capacityMatch[1]) : null,
-      startTime,
-      endTime,
-    });
-    queueSlackChannelMessage({
-      channelId,
-      text: bookingMessage,
-      blocks: [
-        {
-          type: "section",
-          text: {
-            type: "mrkdwn",
-            text: bookingMessage,
-          },
-        },
-      ],
-    });
-  }
+  after(async () => {
+    if (!createdBookingId) {
+      return;
+    }
+
+    try {
+      await sendBookingAnnouncement({
+        bookingId: createdBookingId,
+        action: "booked",
+        source: "SLACK",
+      });
+    } catch {
+      // Keep Slack modal actions fast even if the announcement fails.
+    }
+  });
 
   return NextResponse.json({
     response_action: "clear",
