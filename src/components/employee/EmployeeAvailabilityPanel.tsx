@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   EmployeeDatePickerInput,
@@ -25,6 +25,23 @@ type EmployeeAvailabilityPanelProps = {
   onClear: () => void;
 };
 
+const DEFAULT_BOOKING_DURATION_MINUTES = 60;
+
+const padTimePart = (value: number) => String(value).padStart(2, "0");
+
+const getDefaultTimeRange = () => {
+  const start = new Date();
+  start.setSeconds(0, 0);
+
+  const end = new Date(start.getTime() + DEFAULT_BOOKING_DURATION_MINUTES * 60 * 1000);
+
+  return {
+    date: formatDatePart(start),
+    startTime: `${padTimePart(start.getHours())}:${padTimePart(start.getMinutes())}`,
+    endTime: `${padTimePart(end.getHours())}:${padTimePart(end.getMinutes())}`,
+  };
+};
+
 export function EmployeeAvailabilityPanel({
   start,
   end,
@@ -34,16 +51,17 @@ export function EmployeeAvailabilityPanel({
 }: EmployeeAvailabilityPanelProps) {
   const [mode, setMode] = useState<"SINGLE" | "MULTI">("SINGLE");
   const singleDateAutoFillEnabledRef = useRef(true);
+  const defaultTimeRange = useMemo(() => getDefaultTimeRange(), []);
 
   const startParts = splitDateTime(start);
   const endParts = splitDateTime(end);
   const singleDate = startParts.date || endParts.date || "";
-  const singleStartTime = startParts.time || "09:00";
-  const singleEndTime = endParts.time || "10:00";
+  const singleStartTime = startParts.time || defaultTimeRange.startTime;
+  const singleEndTime = endParts.time || defaultTimeRange.endTime;
   const multiStartDate = startParts.date || "";
-  const multiStartTime = startParts.time || "09:00";
+  const multiStartTime = startParts.time || defaultTimeRange.startTime;
   const multiEndDate = endParts.date || "";
-  const multiEndTime = endParts.time || "10:00";
+  const multiEndTime = endParts.time || defaultTimeRange.endTime;
 
   const handleSingleDateChange = (date: string) => {
     if (!date) {
@@ -60,7 +78,7 @@ export function EmployeeAvailabilityPanel({
       return;
     }
 
-    const date = singleDate || formatDatePart(new Date());
+    const date = singleDate || defaultTimeRange.date;
     onStartChange(mergeDateTime(date, time));
     if (!singleDate) {
       onEndChange(mergeDateTime(date, singleEndTime));
@@ -73,7 +91,7 @@ export function EmployeeAvailabilityPanel({
       return;
     }
 
-    const date = singleDate || formatDatePart(new Date());
+    const date = singleDate || defaultTimeRange.date;
     onEndChange(mergeDateTime(date, time));
     if (!singleDate) {
       onStartChange(mergeDateTime(date, singleStartTime));
@@ -90,7 +108,7 @@ export function EmployeeAvailabilityPanel({
       return;
     }
 
-    const date = multiStartDate || formatDatePart(new Date());
+    const date = multiStartDate || defaultTimeRange.date;
     onStartChange(mergeDateTime(date, time));
   };
 
@@ -104,7 +122,7 @@ export function EmployeeAvailabilityPanel({
       return;
     }
 
-    const date = multiEndDate || formatDatePart(new Date());
+    const date = multiEndDate || defaultTimeRange.date;
     onEndChange(mergeDateTime(date, time));
   };
 
@@ -119,11 +137,11 @@ export function EmployeeAvailabilityPanel({
       return;
     }
 
-    const today = formatDatePart(new Date());
-    onStartChange(mergeDateTime(today, singleStartTime));
-    onEndChange(mergeDateTime(today, singleEndTime));
+    onStartChange(mergeDateTime(defaultTimeRange.date, singleStartTime));
+    onEndChange(mergeDateTime(defaultTimeRange.date, singleEndTime));
     singleDateAutoFillEnabledRef.current = false;
   }, [
+    defaultTimeRange.date,
     mode,
     singleDate,
     singleStartTime,
