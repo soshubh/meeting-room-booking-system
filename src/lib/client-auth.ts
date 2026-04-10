@@ -55,17 +55,25 @@ export const getSession = async () => {
   return session;
 };
 
-export const signInWithSlack = async (redirectPath = "/") => {
+const signInWithOAuthPopup = async ({
+  provider,
+  redirectPath = "/",
+  queryParams,
+  popupName,
+  startErrorMessage,
+  genericErrorMessage,
+}: {
+  provider: "google" | "slack_oidc";
+  redirectPath?: string;
+  queryParams?: Record<string, string>;
+  popupName: string;
+  startErrorMessage: string;
+  genericErrorMessage: string;
+}) => {
   const client = await getSupabaseClient();
-  const config = await getAuthConfig();
-  const queryParams: Record<string, string> = {};
-
-  if (config.slackTeamId) {
-    queryParams.team = config.slackTeamId;
-  }
 
   const { data, error } = await client.auth.signInWithOAuth({
-    provider: "slack_oidc",
+    provider,
     options: {
       redirectTo: `${window.location.origin}${redirectPath}`,
       queryParams,
@@ -78,7 +86,7 @@ export const signInWithSlack = async (redirectPath = "/") => {
   }
 
   if (!data?.url) {
-    throw new Error("Slack login could not be started.");
+    throw new Error(startErrorMessage);
   }
 
   const width = 520;
@@ -87,7 +95,7 @@ export const signInWithSlack = async (redirectPath = "/") => {
   const top = window.screenY + Math.max(0, (window.outerHeight - height) / 2);
   const popup = window.open(
     data.url,
-    "slack-login",
+    popupName,
     `popup=yes,width=${width},height=${height},left=${left},top=${top}`,
   );
 
@@ -125,10 +133,17 @@ export const signInWithSlack = async (redirectPath = "/") => {
         return;
       }
 
-      if (event.data?.type === "slack-auth-error") {
+      if (
+        event.data?.type === "slack-auth-error" ||
+        event.data?.type === "auth-error"
+      ) {
         finish(() =>
-          reject(new Error(event.data.message || "Slack login failed")),
+          reject(new Error(event.data.message || genericErrorMessage)),
         );
+      }
+
+      if (event.data?.type === "auth-complete") {
+        finish(resolve);
       }
     };
 
@@ -138,17 +153,44 @@ export const signInWithSlack = async (redirectPath = "/") => {
       }
 
       finish(() =>
-        reject(new Error("Slack login was closed before it completed.")),
+        reject(new Error(`${genericErrorMessage} The popup was closed early.`)),
       );
     }, 400);
 
     const timeout = window.setTimeout(() => {
-      finish(() => reject(new Error("Slack login timed out.")));
+      finish(() => reject(new Error(`${genericErrorMessage} The popup timed out.`)));
     }, 120000);
 
     window.addEventListener("message", handleMessage);
   });
 };
+
+export const signInWithSlack = async (redirectPath = "/") => {
+  const config = await getAuthConfig();
+  const queryParams: Record<string, string> = {};
+
+  if (config.slackTeamId) {
+    queryParams.team = config.slackTeamId;
+  }
+
+  return signInWithOAuthPopup({
+    provider: "slack_oidc",
+    redirectPath,
+    queryParams,
+    popupName: "slack-login",
+    startErrorMessage: "Slack login could not be started.",
+    genericErrorMessage: "Slack login failed.",
+  });
+};
+
+export const signInWithGoogle = async (redirectPath = "/") =>
+  signInWithOAuthPopup({
+    provider: "google",
+    redirectPath,
+    popupName: "google-login",
+    startErrorMessage: "Google login could not be started.",
+    genericErrorMessage: "Google login failed.",
+  });
 
 export const signOut = async () => {
   const client = await getSupabaseClient();

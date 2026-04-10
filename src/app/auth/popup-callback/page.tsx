@@ -22,7 +22,7 @@ export default function AuthPopupCallbackPage() {
 
           if (session) {
             window.opener?.postMessage(
-              { type: "slack-auth-complete" },
+              { type: "auth-complete" },
               window.location.origin,
             );
             window.close();
@@ -34,17 +34,17 @@ export default function AuthPopupCallbackPage() {
 
         window.opener?.postMessage(
           {
-            type: "slack-auth-error",
-            message: "Slack login could not be completed.",
+            type: "auth-error",
+            message: "Authentication could not be completed.",
           },
           window.location.origin,
         );
       } catch (error) {
         window.opener?.postMessage(
           {
-            type: "slack-auth-error",
+            type: "auth-error",
             message:
-              error instanceof Error ? error.message : "Slack login failed.",
+              error instanceof Error ? error.message : "Authentication failed.",
           },
           window.location.origin,
         );

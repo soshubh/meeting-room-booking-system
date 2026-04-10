@@ -76,20 +76,8 @@ export const resolveOrCreateUserFromAuth = async ({
     return linkedUser;
   }
 
-  const { data: createdUser, error: createError } = await supabase
-    .from("users")
-    .insert({
-      auth_user_id: authUserId,
-      email: normalizedEmail,
-      name,
-      role: "USER",
-    })
-    .select("*")
-    .single();
-
-  if (createError || !createdUser) {
-    throw new AppError(createError?.message || "Failed to create user", 500);
-  }
-
-  return createdUser;
+  throw new AppError(
+    "Access denied. Your email is not approved for this workspace yet. Ask an admin to sync your account first.",
+    403,
+  );
 };
