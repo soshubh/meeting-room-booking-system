@@ -7,6 +7,7 @@ type EmployeeRoomCardProps = {
   room: AvailabilityRoom;
   onBook: (roomId: string) => void;
   availableUntil?: string;
+  interactionDisabled?: boolean;
 };
 
 function RoomStateBadge({ room }: { room: AvailabilityRoom }) {
@@ -58,17 +59,26 @@ export function EmployeeRoomCard({
   room,
   onBook,
   availableUntil,
+  interactionDisabled = false,
 }: EmployeeRoomCardProps) {
+  const isBookable = room.is_available && !interactionDisabled;
+  const cardClassName = [
+    "room-card",
+    interactionDisabled ? "room-card--selection-locked" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
   return (
     <article
-      className="room-card"
+      className={cardClassName}
       style={{
         display: "flex",
         flexDirection: "column",
         gap: 12,
         padding: 18,
         borderRadius: 16,
-        opacity: room.is_available ? 1 : 0.72,
+        opacity: interactionDisabled ? 1 : isBookable ? 1 : 0.72,
       }}
     >
       <div className="flex items-start justify-between gap-2">
@@ -154,11 +164,15 @@ export function EmployeeRoomCard({
 
       <Button
         type="button"
-        disabled={!room.is_available}
+        disabled={!isBookable}
         onClick={() => onBook(room.id)}
-        variant={room.is_available ? "default" : "outline"}
+        variant={isBookable ? "default" : "outline"}
       >
-        {room.is_available ? "Book this room" : "Unavailable"}
+        {interactionDisabled
+          ? "Already booked"
+          : room.is_available
+            ? "Book this room"
+            : "Unavailable"}
       </Button>
     </article>
   );

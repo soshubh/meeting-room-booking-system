@@ -2,6 +2,7 @@
 
 import {
   useEffect,
+  useMemo,
   useEffectEvent,
   useRef,
   useState,
@@ -21,6 +22,8 @@ type UseEmployeeDashboardResult = {
   availabilityStart: string;
   availabilityEnd: string;
   availabilityValidationMessage: string;
+  availabilityLockedMessage: string;
+  availabilitySelectionHasBookingConflict: boolean;
   loadingAvailability: boolean;
   savingBooking: boolean;
   isEditOpen: boolean;
@@ -84,6 +87,37 @@ export const useEmployeeDashboard = (enabled: boolean): UseEmployeeDashboardResu
   };
 
   const availabilityValidationMessage = getAvailabilityValidationMessage();
+  const availabilitySelectionHasBookingConflict = useMemo(() => {
+    if (!availabilityStart || !availabilityEnd || availabilityValidationMessage) {
+      return false;
+    }
+
+    const selectionStart = new Date(availabilityStart).getTime();
+    const selectionEnd = new Date(availabilityEnd).getTime();
+
+    if (Number.isNaN(selectionStart) || Number.isNaN(selectionEnd)) {
+      return false;
+    }
+
+    return bookings.some((booking) => {
+      if (booking.status !== "ACTIVE") {
+        return false;
+      }
+
+      const bookingStart = new Date(booking.start_time).getTime();
+      const bookingEnd = new Date(booking.end_time).getTime();
+
+      if (Number.isNaN(bookingStart) || Number.isNaN(bookingEnd)) {
+        return false;
+      }
+
+      return bookingStart < selectionEnd && bookingEnd > selectionStart;
+    });
+  }, [availabilityStart, availabilityEnd, availabilityValidationMessage, bookings]);
+
+  const availabilityLockedMessage = availabilitySelectionHasBookingConflict
+    ? "You already have a booking for this time. Look for another time."
+    : "";
 
   const refreshBookings = async () => {
     const data = await employeeDashboardService.getMyBookings();
@@ -296,6 +330,8 @@ export const useEmployeeDashboard = (enabled: boolean): UseEmployeeDashboardResu
     availabilityStart,
     availabilityEnd,
     availabilityValidationMessage,
+    availabilityLockedMessage,
+    availabilitySelectionHasBookingConflict,
     loadingAvailability,
     savingBooking,
     isEditOpen,

@@ -17,6 +17,8 @@ type AvailableRoomsPanelProps = {
   rooms: AvailabilityRoom[];
   loading: boolean;
   message?: string;
+  lockedMessage?: string;
+  interactionsDisabled?: boolean;
   onBook: (roomId: string) => void;
 };
 
@@ -26,6 +28,8 @@ export function AvailableRoomsPanel({
   rooms,
   loading,
   message,
+  lockedMessage,
+  interactionsDisabled = false,
   onBook,
 }: AvailableRoomsPanelProps) {
   const [filter, setFilter] = useState<RoomFilter>("ALL");
@@ -74,10 +78,17 @@ export function AvailableRoomsPanel({
       </CardHeader>
 
       <CardContent className="employee-rooms-panel__content">
+        {lockedMessage ? (
+          <div className="employee-rooms-panel__notice" role="status">
+            {lockedMessage}
+          </div>
+        ) : null}
+
         <EmployeeRoomList
           rooms={sortedRooms}
           loading={loading}
           message={message}
+          interactionsDisabled={interactionsDisabled}
           onBook={onBook}
         />
       </CardContent>

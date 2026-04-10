@@ -7,6 +7,7 @@ type EmployeeRoomListProps = {
   rooms: AvailabilityRoom[];
   loading: boolean;
   message?: string;
+  interactionsDisabled?: boolean;
   onBook: (roomId: string) => void;
 };
 
@@ -14,6 +15,7 @@ export function EmployeeRoomList({
   rooms,
   loading,
   message,
+  interactionsDisabled = false,
   onBook,
 }: EmployeeRoomListProps) {
   if (loading) {
@@ -103,7 +105,12 @@ export function EmployeeRoomList({
   return (
     <div className="employee-room-grid cards-grid">
       {rooms.map((room) => (
-        <EmployeeRoomCard key={room.id} room={room} onBook={onBook} />
+        <EmployeeRoomCard
+          key={room.id}
+          room={room}
+          interactionDisabled={interactionsDisabled}
+          onBook={onBook}
+        />
       ))}
     </div>
   );

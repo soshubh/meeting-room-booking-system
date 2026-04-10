@@ -41,6 +41,8 @@ export default function EmployeePage() {
             rooms={dashboard.availability}
             loading={dashboard.loadingAvailability}
             message={dashboard.availabilityValidationMessage}
+            lockedMessage={dashboard.availabilityLockedMessage}
+            interactionsDisabled={dashboard.availabilitySelectionHasBookingConflict}
             onBook={(roomId) => void dashboard.bookRoom(roomId)}
           />
         </div>
