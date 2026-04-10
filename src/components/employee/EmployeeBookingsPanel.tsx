@@ -122,22 +122,30 @@ export function EmployeeBookingsPanel({
           }
         }}
       >
-        <AlertDialogContent size="sm">
-          <AlertDialogHeader>
-            <AlertDialogTitle>Cancel this booking?</AlertDialogTitle>
-            <AlertDialogDescription>
+        <AlertDialogContent className="max-w-md gap-5 rounded-[28px] p-6 sm:p-7">
+          <AlertDialogHeader className="gap-2 place-items-start text-left">
+            <AlertDialogTitle className="text-2xl font-semibold tracking-tight text-foreground">
+              Cancel this booking?
+            </AlertDialogTitle>
+            <AlertDialogDescription className="max-w-sm text-sm leading-6 text-muted-foreground">
               {cancelTarget
                 ? `This will cancel ${cancelTarget.rooms?.name || cancelTarget.room_name_snapshot || "this room"} for the selected time.`
                 : "This booking will be cancelled."}
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={Boolean(pendingCancelBookingId)}>
+          <AlertDialogFooter className="grid-cols-2 gap-3 sm:grid sm:grid-cols-2 sm:justify-stretch">
+            <AlertDialogCancel
+              disabled={Boolean(pendingCancelBookingId)}
+              size="lg"
+              className="w-full rounded-full"
+            >
               Keep booking
             </AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               disabled={!cancelTarget || Boolean(pendingCancelBookingId)}
+              size="lg"
+              className="w-full rounded-full"
               onClick={async (event) => {
                 event.preventDefault();
                 if (!cancelTarget) {
