@@ -8,6 +8,7 @@ import { formatDateTime, getBookingPhase } from "@/lib/utils/employee";
 type EmployeeBookingCardProps = {
   booking: Booking;
   room?: Room;
+  pendingCancel?: boolean;
   onEdit: (booking: Booking) => void;
   onCancel: (bookingId: string) => void;
 };
@@ -21,18 +22,21 @@ const sourceLabel: Record<Booking["source"], string> = {
 export function EmployeeBookingCard({
   booking,
   room,
+  pendingCancel = false,
   onEdit,
   onCancel,
 }: EmployeeBookingCardProps) {
   const phase = getBookingPhase(booking);
   const showActions = phase === "ONGOING" || phase === "UPCOMING";
-  const badgeLabel = phase;
+  const badgeLabel = pendingCancel ? "CANCELLING" : phase;
   const amenities =
     room?.amenities?.map((item) => item.name).join(", ") || "None";
   const bookedAt = formatDateTime(booking.created_at || booking.start_time);
   const sourceText = `Booked from ${sourceLabel[booking.source]} at ${bookedAt}`;
   const statusClass =
-    badgeLabel === "ONGOING"
+    badgeLabel === "CANCELLING"
+      ? "booking-card__status--cancelling"
+      : badgeLabel === "ONGOING"
       ? "booking-card__status--ongoing"
       : badgeLabel === "UPCOMING"
         ? "booking-card__status--upcoming"
@@ -41,7 +45,7 @@ export function EmployeeBookingCard({
           : "booking-card__status--completed";
 
   return (
-    <article className="booking-card">
+    <article className={`booking-card${pendingCancel ? " booking-card--cancelling" : ""}`}>
       <header className="flex items-start justify-between gap-2">
         <div>
           <h3 className="booking-card__room-name">
@@ -86,6 +90,7 @@ export function EmployeeBookingCard({
             variant="outline"
             type="button"
             className="rounded-full"
+            disabled={pendingCancel}
             onClick={() => onEdit(booking)}
           >
             Edit
@@ -94,9 +99,10 @@ export function EmployeeBookingCard({
             variant="destructive"
             type="button"
             className="rounded-full"
+            disabled={pendingCancel}
             onClick={() => onCancel(booking.id)}
           >
-            Cancel
+            {pendingCancel ? "Cancelling..." : "Cancel"}
           </Button>
         </div>
       ) : null}

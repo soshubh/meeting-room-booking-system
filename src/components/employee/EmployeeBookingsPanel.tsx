@@ -5,6 +5,16 @@ import { useMemo, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmployeeBookingCard } from "@/components/employee/EmployeeBookingCard";
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -17,19 +27,22 @@ import { getBookingPhase } from "@/lib/utils/employee";
 type EmployeeBookingsPanelProps = {
   bookings: Booking[];
   rooms: Room[];
+  pendingCancelBookingId: string | null;
   onEdit: (booking: Booking) => void;
-  onCancel: (bookingId: string) => void;
+  onCancel: (bookingId: string) => Promise<void> | void;
 };
 
 export function EmployeeBookingsPanel({
   bookings,
   rooms,
+  pendingCancelBookingId,
   onEdit,
   onCancel,
 }: EmployeeBookingsPanelProps) {
   const [filter, setFilter] = useState<
     "ALL" | "ONGOING" | "UPCOMING" | "CANCELLED" | "COMPLETED"
   >("ALL");
+  const [cancelTarget, setCancelTarget] = useState<Booking | null>(null);
   const roomById = new Map(rooms.map((room) => [room.id, room]));
   const filteredBookings = useMemo(() => {
     const base = bookings.filter((booking) => {
@@ -86,13 +99,60 @@ export function EmployeeBookingsPanel({
                 key={booking.id}
                 booking={booking}
                 room={booking.room_id ? roomById.get(booking.room_id) : undefined}
+                pendingCancel={pendingCancelBookingId === booking.id}
                 onEdit={onEdit}
-                onCancel={onCancel}
+                onCancel={(bookingId) => {
+                  const selectedBooking =
+                    filteredBookings.find((item) => item.id === bookingId) ??
+                    bookings.find((item) => item.id === bookingId) ??
+                    null;
+                  setCancelTarget(selectedBooking);
+                }}
               />
             ))}
           </div>
         )}
       </CardContent>
+
+      <AlertDialog
+        open={Boolean(cancelTarget)}
+        onOpenChange={(open) => {
+          if (!open && !pendingCancelBookingId) {
+            setCancelTarget(null);
+          }
+        }}
+      >
+        <AlertDialogContent size="sm">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Cancel this booking?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {cancelTarget
+                ? `This will cancel ${cancelTarget.rooms?.name || cancelTarget.room_name_snapshot || "this room"} for the selected time.`
+                : "This booking will be cancelled."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={Boolean(pendingCancelBookingId)}>
+              Keep booking
+            </AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={!cancelTarget || Boolean(pendingCancelBookingId)}
+              onClick={async (event) => {
+                event.preventDefault();
+                if (!cancelTarget) {
+                  return;
+                }
+
+                await onCancel(cancelTarget.id);
+                setCancelTarget(null);
+              }}
+            >
+              {pendingCancelBookingId ? "Cancelling..." : "Cancel booking"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Card>
   );
 }

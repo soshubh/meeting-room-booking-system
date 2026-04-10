@@ -1035,6 +1035,36 @@ select {
   background: var(--panel);
 }
 
+.booking-card--cancelling {
+  border-color: color-mix(in srgb, var(--danger) 18%, var(--line));
+  background:
+    linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--danger) 5%, white) 0%,
+      color-mix(in srgb, var(--danger) 2%, white) 100%
+    );
+}
+
+.booking-card--cancelling::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    repeating-linear-gradient(
+      -45deg,
+      color-mix(in srgb, var(--danger) 6%, transparent) 0 8px,
+      transparent 8px 16px
+    );
+  opacity: 0.8;
+  pointer-events: none;
+}
+
+.booking-card--cancelling > * {
+  position: relative;
+  z-index: 1;
+}
+
 .booking-card__room-name {
   margin: 0 0 2px;
   font-size: 0.95rem;
@@ -1107,6 +1137,11 @@ select {
 .booking-card__status--cancelled {
   background: #ffe9e5;
   color: #b42318;
+}
+
+.booking-card__status--cancelling {
+  background: color-mix(in srgb, var(--danger) 14%, white);
+  color: var(--danger);
 }
 
 .booking-card__status--completed {

@@ -25,6 +25,7 @@ type UseEmployeeDashboardResult = {
   availabilityLockedMessage: string;
   availabilitySelectionHasBookingConflict: boolean;
   bookingRequestInFlight: boolean;
+  pendingCancelBookingId: string | null;
   loadingAvailability: boolean;
   savingBooking: boolean;
   isEditOpen: boolean;
@@ -47,6 +48,7 @@ export const useEmployeeDashboard = (enabled: boolean): UseEmployeeDashboardResu
   const [availability, setAvailability] = useState<AvailabilityRoom[]>([]);
   const [loadingAvailability, setLoadingAvailability] = useState(false);
   const [bookingRequestInFlight, setBookingRequestInFlight] = useState(false);
+  const [pendingCancelBookingId, setPendingCancelBookingId] = useState<string | null>(null);
   const [savingBooking, setSavingBooking] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [editForm, setEditForm] = useState<BookingEditForm | null>(null);
@@ -260,16 +262,19 @@ export const useEmployeeDashboard = (enabled: boolean): UseEmployeeDashboardResu
   };
 
   const cancelBooking = async (bookingId: string) => {
-    if (!window.confirm("Cancel this booking?")) {
+    if (pendingCancelBookingId) {
       return;
     }
 
+    setPendingCancelBookingId(bookingId);
     try {
       await employeeDashboardService.cancelBooking(bookingId);
       await Promise.all([refreshBookings(), loadAvailability()]);
       toast.success("Booking cancelled");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Cancel failed");
+    } finally {
+      setPendingCancelBookingId(null);
     }
   };
 
@@ -342,6 +347,7 @@ export const useEmployeeDashboard = (enabled: boolean): UseEmployeeDashboardResu
     availabilityLockedMessage,
     availabilitySelectionHasBookingConflict,
     bookingRequestInFlight,
+    pendingCancelBookingId,
     loadingAvailability,
     savingBooking,
     isEditOpen,

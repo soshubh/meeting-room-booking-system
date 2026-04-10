@@ -52,6 +52,7 @@ export default function EmployeePage() {
           <EmployeeBookingsPanel
             bookings={dashboard.bookings}
             rooms={dashboard.rooms}
+            pendingCancelBookingId={dashboard.pendingCancelBookingId}
             onEdit={dashboard.openEdit}
             onCancel={(bookingId) => void dashboard.cancelBooking(bookingId)}
           />
