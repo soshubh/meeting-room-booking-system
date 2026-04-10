@@ -122,30 +122,30 @@ export function EmployeeBookingsPanel({
           }
         }}
       >
-        <AlertDialogContent className="max-w-md gap-5 rounded-[28px] p-6 sm:p-7">
+        <AlertDialogContent className="max-w-[30rem] gap-6 rounded-[28px] p-7 sm:p-8">
           <AlertDialogHeader className="gap-2 place-items-start text-left">
-            <AlertDialogTitle className="text-2xl font-semibold tracking-tight text-foreground">
+            <AlertDialogTitle className="text-3xl font-semibold tracking-tight text-foreground">
               Cancel this booking?
             </AlertDialogTitle>
-            <AlertDialogDescription className="max-w-sm text-sm leading-6 text-muted-foreground">
+            <AlertDialogDescription className="max-w-md text-base leading-7 text-muted-foreground">
               {cancelTarget
                 ? `This will cancel ${cancelTarget.rooms?.name || cancelTarget.room_name_snapshot || "this room"} for the selected time.`
                 : "This booking will be cancelled."}
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter className="grid-cols-2 gap-3 sm:grid sm:grid-cols-2 sm:justify-stretch">
+          <AlertDialogFooter className="grid w-full grid-cols-2 gap-3 sm:grid-cols-2 sm:justify-stretch">
             <AlertDialogCancel
               disabled={Boolean(pendingCancelBookingId)}
-              size="lg"
-              className="w-full rounded-full"
+              size="default"
+              className="h-12 w-full rounded-full px-5 text-base font-medium"
             >
               Keep booking
             </AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               disabled={!cancelTarget || Boolean(pendingCancelBookingId)}
-              size="lg"
-              className="w-full rounded-full"
+              size="default"
+              className="h-12 w-full rounded-full px-5 text-base font-medium"
               onClick={async (event) => {
                 event.preventDefault();
                 if (!cancelTarget) {
