@@ -50,11 +50,11 @@ export function Calendar({
         week: "mt-1 flex w-full",
         day: "h-9 w-9 p-0 text-sm",
         day_button:
-          "flex h-9 w-9 items-center justify-center rounded-lg text-sm font-normal text-foreground transition-colors hover:bg-muted",
+          "flex h-9 w-9 items-center justify-center rounded-lg border border-transparent text-sm font-normal text-foreground transition-colors hover:bg-muted",
         selected:
-          "[&>button]:bg-primary [&>button]:text-primary-foreground hover:[&>button]:bg-primary/90",
+          "[&>button]:border-primary [&>button]:bg-primary [&>button]:text-primary-foreground hover:[&>button]:bg-primary/90",
         today:
-          "[&>button]:bg-primary/10 [&>button]:text-foreground [&>button]:font-medium",
+          "[&>button]:border-primary [&>button]:bg-background [&>button]:text-primary [&>button]:font-medium hover:[&>button]:bg-primary/5",
         outside: "[&>button]:text-muted-foreground",
         disabled: "[&>button]:text-muted-foreground [&>button]:opacity-50",
         hidden: "invisible",
