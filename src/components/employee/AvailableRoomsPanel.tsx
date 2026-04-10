@@ -18,6 +18,7 @@ type AvailableRoomsPanelProps = {
   loading: boolean;
   message?: string;
   lockedMessage?: string;
+  bookingInFlight?: boolean;
   interactionsDisabled?: boolean;
   onBook: (roomId: string) => void;
 };
@@ -29,6 +30,7 @@ export function AvailableRoomsPanel({
   loading,
   message,
   lockedMessage,
+  bookingInFlight = false,
   interactionsDisabled = false,
   onBook,
 }: AvailableRoomsPanelProps) {
@@ -78,7 +80,13 @@ export function AvailableRoomsPanel({
       </CardHeader>
 
       <CardContent className="employee-rooms-panel__content">
-        {lockedMessage ? (
+        {bookingInFlight ? (
+          <div className="employee-rooms-panel__notice" role="status">
+            Booking in progress. Please wait.
+          </div>
+        ) : null}
+
+        {!bookingInFlight && lockedMessage ? (
           <div className="employee-rooms-panel__notice" role="status">
             {lockedMessage}
           </div>
@@ -88,7 +96,7 @@ export function AvailableRoomsPanel({
           rooms={sortedRooms}
           loading={loading}
           message={message}
-          interactionsDisabled={interactionsDisabled}
+          interactionsDisabled={interactionsDisabled || bookingInFlight}
           onBook={onBook}
         />
       </CardContent>

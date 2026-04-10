@@ -42,6 +42,7 @@ export default function EmployeePage() {
             loading={dashboard.loadingAvailability}
             message={dashboard.availabilityValidationMessage}
             lockedMessage={dashboard.availabilityLockedMessage}
+            bookingInFlight={dashboard.bookingRequestInFlight}
             interactionsDisabled={dashboard.availabilitySelectionHasBookingConflict}
             onBook={(roomId) => void dashboard.bookRoom(roomId)}
           />

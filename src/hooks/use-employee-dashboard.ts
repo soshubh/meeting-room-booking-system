@@ -24,6 +24,7 @@ type UseEmployeeDashboardResult = {
   availabilityValidationMessage: string;
   availabilityLockedMessage: string;
   availabilitySelectionHasBookingConflict: boolean;
+  bookingRequestInFlight: boolean;
   loadingAvailability: boolean;
   savingBooking: boolean;
   isEditOpen: boolean;
@@ -45,6 +46,7 @@ export const useEmployeeDashboard = (enabled: boolean): UseEmployeeDashboardResu
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [availability, setAvailability] = useState<AvailabilityRoom[]>([]);
   const [loadingAvailability, setLoadingAvailability] = useState(false);
+  const [bookingRequestInFlight, setBookingRequestInFlight] = useState(false);
   const [savingBooking, setSavingBooking] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [editForm, setEditForm] = useState<BookingEditForm | null>(null);
@@ -226,6 +228,10 @@ export const useEmployeeDashboard = (enabled: boolean): UseEmployeeDashboardResu
   };
 
   const bookRoom = async (roomId: string) => {
+    if (bookingRequestInFlight) {
+      return;
+    }
+
     if (!availabilityStart || !availabilityEnd) {
       toast.error("Select start and end time first");
       return;
@@ -236,6 +242,7 @@ export const useEmployeeDashboard = (enabled: boolean): UseEmployeeDashboardResu
       return;
     }
 
+    setBookingRequestInFlight(true);
     try {
       await employeeDashboardService.createBooking({
         room_id: roomId,
@@ -247,6 +254,8 @@ export const useEmployeeDashboard = (enabled: boolean): UseEmployeeDashboardResu
       toast.success("Room booked");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Booking failed");
+    } finally {
+      setBookingRequestInFlight(false);
     }
   };
 
@@ -332,6 +341,7 @@ export const useEmployeeDashboard = (enabled: boolean): UseEmployeeDashboardResu
     availabilityValidationMessage,
     availabilityLockedMessage,
     availabilitySelectionHasBookingConflict,
+    bookingRequestInFlight,
     loadingAvailability,
     savingBooking,
     isEditOpen,
