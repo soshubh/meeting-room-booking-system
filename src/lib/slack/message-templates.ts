@@ -16,13 +16,6 @@ const buildHelpTemplate = (): SlackDmTemplate => ({
       type: "section",
       text: {
         type: "mrkdwn",
-        text: "*Meeting Room Bot help*",
-      },
-    },
-    {
-      type: "section",
-      text: {
-        type: "mrkdwn",
         text:
           "You can manage meeting room bookings in two ways.",
       },
