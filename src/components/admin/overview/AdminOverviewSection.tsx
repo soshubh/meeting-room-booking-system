@@ -76,6 +76,14 @@ export function AdminOverviewSection() {
     [bookings, rooms, users, selectedDay],
   );
 
+  const recentBookings = useMemo(
+    () =>
+      [...enrichedBookings].sort(
+        (a, b) => b.startTime.getTime() - a.startTime.getTime(),
+      ),
+    [enrichedBookings],
+  );
+
   const ongoingCount = useMemo(
     () => getOngoingCount(enrichedBookings),
     [enrichedBookings],
@@ -268,7 +276,7 @@ export function AdminOverviewSection() {
             contentClassName="admin-overview-bookings-content"
           >
             <BookingCardList
-              bookings={enrichedBookings}
+              bookings={recentBookings}
               loading={dataLoading}
               onEdit={handleEdit}
               onCancel={handleCancel}

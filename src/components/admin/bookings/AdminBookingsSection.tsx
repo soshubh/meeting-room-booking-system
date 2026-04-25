@@ -19,6 +19,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { useAdminDashboard } from "@/hooks/use-admin-dashboard";
 import type { AdminBooking, BookingFormValue } from "@/lib/types/admin";
+import { getBookingPhase } from "@/lib/utils/booking-phase";
 import { toIso, toLocalInputValue } from "@/lib/utils/employee";
 
 const defaultForm: BookingFormValue = {
@@ -60,24 +61,12 @@ export function AdminBookingsSection() {
 
   const filteredBookings = useMemo(() => {
     const normalizedSearch = search.trim().toLowerCase();
-    const now = Date.now();
     const getBookingActivityTime = (booking: AdminBooking) => {
       const activityTime = new Date(
         booking.updated_at || booking.created_at || booking.start_time,
       ).getTime();
 
       return Number.isNaN(activityTime) ? 0 : activityTime;
-    };
-
-    const effectiveStatus = (booking: AdminBooking) => {
-      if (booking.status === "CANCELLED") return "CANCELLED";
-      if (booking.status === "COMPLETED") return "COMPLETED";
-
-      const start = new Date(booking.start_time).getTime();
-      const end = new Date(booking.end_time).getTime();
-
-      if (start <= now && end >= now) return "ONGOING";
-      return "UPCOMING";
     };
 
     return bookings
@@ -90,7 +79,7 @@ export function AdminBookingsSection() {
           "Deleted room";
         const userName =
           users.find((user) => user.id === booking.user_id)?.name ?? booking.user_id;
-        const computedStatus = effectiveStatus(booking);
+        const computedStatus = getBookingPhase(booking);
 
         const matchesFilter =
           statusFilter === "ALL" || computedStatus === statusFilter;

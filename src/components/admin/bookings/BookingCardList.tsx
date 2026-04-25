@@ -2,6 +2,7 @@
 
 import { BookingCard } from "@/components/admin/bookings/BookingCard";
 import type { AdminBooking, AdminRoom, AdminUser } from "@/lib/types/admin";
+import { getBookingPhase, type BookingPhase } from "@/lib/utils/booking-phase";
 import type { EnrichedBooking } from "@/lib/utils/admin-overview";
 
 type BookingCardListProps = {
@@ -21,7 +22,7 @@ type BookingRow = {
   startTime: Date;
   endTime: Date;
   status: "ACTIVE" | "CANCELLED" | "COMPLETED";
-  effectiveStatus: "ONGOING" | "UPCOMING" | "CANCELLED" | "COMPLETED";
+  effectiveStatus: BookingPhase;
   source: string;
   durationMinutes: number;
   createdAt?: Date;
@@ -40,18 +41,6 @@ function normalizeBooking(
   rooms: AdminRoom[],
 ): BookingRow {
   if (isEnrichedBooking(booking)) {
-    let effectiveStatus: BookingRow["effectiveStatus"];
-    if (booking.status === "CANCELLED") effectiveStatus = "CANCELLED";
-    else if (booking.status === "COMPLETED") effectiveStatus = "COMPLETED";
-    else if (
-      !Number.isNaN(booking.startTime.getTime()) &&
-      !Number.isNaN(booking.endTime.getTime()) &&
-      booking.startTime.getTime() <= Date.now() &&
-      booking.endTime.getTime() >= Date.now()
-    )
-      effectiveStatus = "ONGOING";
-    else effectiveStatus = "UPCOMING";
-
     return {
       id: booking.id,
       roomName: booking.roomName,
@@ -59,7 +48,11 @@ function normalizeBooking(
       startTime: booking.startTime,
       endTime: booking.endTime,
       status: booking.status,
-      effectiveStatus,
+      effectiveStatus: getBookingPhase({
+        status: booking.status,
+        start_time: booking.startTime.toISOString(),
+        end_time: booking.endTime.toISOString(),
+      }),
       source: booking.source,
       durationMinutes: booking.durationMinutes,
       rawBooking: undefined,
@@ -68,20 +61,6 @@ function normalizeBooking(
 
   const startTime = new Date(booking.start_time);
   const endTime = new Date(booking.end_time);
-  const now = Date.now();
-
-  let effectiveStatus: BookingRow["effectiveStatus"];
-  if (booking.status === "CANCELLED") effectiveStatus = "CANCELLED";
-  else if (booking.status === "COMPLETED") effectiveStatus = "COMPLETED";
-  else if (
-    !Number.isNaN(startTime.getTime()) &&
-    !Number.isNaN(endTime.getTime()) &&
-    startTime.getTime() <= now &&
-    endTime.getTime() >= now
-  )
-    effectiveStatus = "ONGOING";
-  else effectiveStatus = "UPCOMING";
-
   return {
     id: booking.id,
     roomName:
@@ -95,7 +74,7 @@ function normalizeBooking(
     startTime,
     endTime,
     status: booking.status,
-    effectiveStatus,
+    effectiveStatus: getBookingPhase(booking),
     source: booking.source,
     durationMinutes: Math.max(
       0,

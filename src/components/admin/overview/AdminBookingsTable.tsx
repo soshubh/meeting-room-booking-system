@@ -1,6 +1,7 @@
 "use client";
 
 import type { AdminBooking, AdminRoom, AdminUser } from "@/lib/types/admin";
+import { getBookingPhase } from "@/lib/utils/booking-phase";
 import type { EnrichedBooking } from "@/lib/utils/admin-overview";
 
 type AdminBookingsTableProps = {
@@ -88,20 +89,12 @@ function fmtDuration(mins: number): string {
   return m === 0 ? `${h}h` : `${h}h ${m}m`;
 }
 
-function effectiveStatus(row: BookingRow): "ONGOING" | BookingRow["status"] {
-  const now = Date.now();
-
-  if (
-    row.status === "ACTIVE" &&
-    !Number.isNaN(row.startTime.getTime()) &&
-    !Number.isNaN(row.endTime.getTime()) &&
-    row.startTime.getTime() <= now &&
-    row.endTime.getTime() >= now
-  ) {
-    return "ONGOING";
-  }
-
-  return row.status;
+function effectiveStatus(row: BookingRow): "ONGOING" | "UPCOMING" | "CANCELLED" | "COMPLETED" {
+  return getBookingPhase({
+    status: row.status,
+    start_time: row.startTime.toISOString(),
+    end_time: row.endTime.toISOString(),
+  });
 }
 
 const BADGE: Record<string, { label: string; cls: string }> = {
