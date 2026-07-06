@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { supabase } from "@/lib/config/supabase";
+import { DEV_AUTH_TOKEN, DEV_MOCK_ADMIN_USER, isUiDevMode } from "@/lib/dev-auth";
 import { resolveOrCreateUserFromAuth } from "@/lib/services/identity.service";
 import { AppError } from "@/lib/utils/app-error";
 
@@ -26,18 +27,34 @@ const getAuthProfileName = (user: {
   return fullName || user.email || "User";
 };
 
-export const getBearerTokenFromHeaders = async () => {
+const getBearerTokenFromHeadersInternal = async (required: boolean) => {
   const requestHeaders = await headers();
   const authHeader = requestHeaders.get("authorization");
 
   if (!authHeader?.startsWith("Bearer ")) {
-    throw new AppError("Authorization token is required", 401);
+    if (required) {
+      throw new AppError("Authorization token is required", 401);
+    }
+
+    return null;
   }
 
   return authHeader.slice("Bearer ".length).trim();
 };
 
+export const getBearerTokenFromHeaders = async () => {
+  const token = await getBearerTokenFromHeadersInternal(true);
+  return token as string;
+};
+
 export const requireAuth = async (): Promise<AuthenticatedUser> => {
+  if (isUiDevMode()) {
+    const token = await getBearerTokenFromHeadersInternal(false);
+    if (!token || token === DEV_AUTH_TOKEN) {
+      return DEV_MOCK_ADMIN_USER;
+    }
+  }
+
   const token = await getBearerTokenFromHeaders();
   const {
     data: { user: authUser },

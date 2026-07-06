@@ -2,6 +2,8 @@
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
+import { DEV_AUTH_TOKEN, DEV_MOCK_ADMIN_USER, isUiDevMode } from "@/lib/dev-auth";
+
 export type ClientAuthUser = {
   id: string;
   role: "USER" | "ADMIN";
@@ -48,6 +50,12 @@ export const getSupabaseClient = async () => {
 };
 
 export const getSession = async () => {
+  if (isUiDevMode()) {
+    return {
+      access_token: DEV_AUTH_TOKEN,
+    };
+  }
+
   const client = await getSupabaseClient();
   const {
     data: { session },
@@ -215,4 +223,10 @@ export const fetchAuthed = async <T>(url: string, options: RequestInit = {}) => 
   return fetchJson<T>(url, { ...options, headers });
 };
 
-export const getCurrentUser = async () => fetchAuthed<ClientAuthUser>("/api/auth/me");
+export const getCurrentUser = async () => {
+  if (isUiDevMode()) {
+    return DEV_MOCK_ADMIN_USER;
+  }
+
+  return fetchAuthed<ClientAuthUser>("/api/auth/me");
+};

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { getCurrentUser, getSession, signOut, type ClientAuthUser } from "@/lib/client-auth";
+import { DEV_MOCK_EMPLOYEE_USER, isUiDevMode } from "@/lib/dev-auth";
 
 type UseEmployeeSessionResult = {
   user: ClientAuthUser | null;
@@ -22,6 +23,14 @@ export const useEmployeeSession = (): UseEmployeeSessionResult => {
 
     const bootstrap = async () => {
       try {
+        if (isUiDevMode()) {
+          if (mounted) {
+            setUser(DEV_MOCK_EMPLOYEE_USER);
+            setAuthLoading(false);
+          }
+          return;
+        }
+
         const session = await getSession();
         if (!session) {
           router.replace("/");
