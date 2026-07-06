@@ -2,6 +2,9 @@ export const DEV_AUTH_TOKEN = "dev-ui-bypass";
 
 export const isUiDevMode = () => process.env.NEXT_PUBLIC_SKIP_AUTH === "true";
 
+export const getUiDevLandingPath = () =>
+  process.env.NEXT_PUBLIC_DEV_LANDING === "admin" ? "/admin" : "/employee";
+
 export type DevAuthUser = {
   id: string;
   role: "USER" | "ADMIN";

@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 
-import { isUiDevMode } from "@/lib/dev-auth";
+import { getUiDevLandingPath, isUiDevMode } from "@/lib/dev-auth";
 
 export default function HomePage() {
-  redirect(isUiDevMode() ? "/admin" : "/login");
+  redirect(isUiDevMode() ? getUiDevLandingPath() : "/login");
 }
