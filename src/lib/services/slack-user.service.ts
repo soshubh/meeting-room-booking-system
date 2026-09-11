@@ -431,7 +431,7 @@ export const updateSlackModal = async ({
   viewId: string;
   hash?: string;
   view: Record<string, unknown>;
-}) => {
+}): Promise<void> => {
   const botToken = getSlackBotToken();
   const response = await fetch("https://slack.com/api/views.update", {
     method: "POST",
