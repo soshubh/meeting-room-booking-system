@@ -6,9 +6,9 @@ export const metadata: Metadata = {
   title: "Meeting Room Booking",
   description: "Internal meeting room booking system",
   icons: {
-    icon: "/Favicon.png",
-    shortcut: "/Favicon.png",
-    apple: "/Favicon.png",
+    icon: "/Favicon.png?v=gradright-purple",
+    shortcut: "/Favicon.png?v=gradright-purple",
+    apple: "/Favicon.png?v=gradright-purple",
   },
 };
 

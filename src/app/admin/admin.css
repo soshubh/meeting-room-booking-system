@@ -189,6 +189,8 @@
 }
 
 .a-sidebar__logo {
+  object-fit: contain;
+  object-position: left center;
   width: auto;
   height: 24px;
   max-width: 120px;

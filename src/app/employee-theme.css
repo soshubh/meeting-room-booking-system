@@ -1,0 +1,166 @@
+@font-face {
+  font-family: 'Whim Poppins';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(/fonts/poppins-400.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Whim Poppins';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(/fonts/poppins-500.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Whim Poppins';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(/fonts/poppins-600.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Whim Poppins';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(/fonts/poppins-700.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* Employee dashboard palette and spacing, scoped to the live page and its portalled controls. */
+body:has(.employee-theme) {
+  --brand-50: #f1efff;
+  --brand-100: #e4e0ff;
+  --brand-500: #7b69f0;
+  --brand-600: #6965db;
+  --brand-700: #5b57d1;
+  --brand-800: #4a47b1;
+  --primary: var(--brand-600);
+  --brand: var(--primary);
+  --brand-soft: var(--brand-50);
+  --accent: var(--brand-50);
+  --accent-foreground: var(--brand-800);
+  --background: color-mix(in srgb, var(--primary) 8%, white);
+  --bg: var(--background);
+  --foreground: #1a1a1a;
+  --text: var(--foreground);
+  --card-foreground: var(--foreground);
+  --muted: #575757;
+  --muted-foreground: var(--muted);
+  --line: #e6e6e6;
+  --border: var(--line);
+  --input: var(--line);
+  --panel-alt: #f5f5f5;
+  --ring: color-mix(in srgb, var(--primary) 28%, white);
+  --font-sans: 'Whim Poppins', ui-sans-serif, system-ui, sans-serif;
+  --preview-space: 4px;
+  --preview-gap: calc(var(--preview-space) * 6);
+  --preview-radius-panel: 26px;
+  --preview-radius-card: 16px;
+  --preview-radius-control: 10px;
+  --preview-radius-pill: 999px;
+  --preview-control-height: 40px;
+  --preview-font-small: 12px;
+  --preview-font-body: 14px;
+  --preview-font-heading: 16px;
+  font-family: var(--font-sans);
+  background: var(--bg);
+}
+.employee-theme {
+  font-family: var(--font-sans);
+  font-size: var(--preview-font-body);
+  -webkit-font-smoothing: antialiased;
+}
+.employee-theme .employee-navbar {
+  min-height: calc(var(--preview-space) * 12);
+  margin-bottom: var(--preview-gap);
+}
+.employee-theme .employee-navbar__avatar {
+  background: var(--card);
+  color: var(--primary);
+  border-color: var(--brand-100);
+}
+.employee-theme .workspace-grid,
+.employee-theme .workspace-main {
+  gap: var(--preview-gap);
+}
+.employee-theme [data-slot="card"] {
+  border-radius: var(--preview-radius-panel);
+  overflow: hidden;
+  border: none;
+  background: var(--card);
+  box-shadow: none;
+}
+.employee-theme [data-slot="card-title"] {
+  font-size: var(--preview-font-heading);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+}
+.employee-theme .employee-room-grid { gap: calc(var(--preview-space) * 4); }
+.employee-theme .employee-room-grid .room-card,
+.employee-theme .booking-card {
+  border-radius: var(--preview-radius-card);
+  box-shadow: none;
+  border: 1px solid var(--border);
+  padding: calc(var(--preview-space) * 5);
+  gap: calc(var(--preview-space) * 3);
+}
+.employee-theme .employee-room-grid .room-card {
+  display: flex;
+  flex-direction: column;
+}
+.employee-theme .employee-room-grid .room-card h3,
+.employee-theme .booking-card__room-name {
+  font-size: var(--preview-font-body);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.5;
+}
+.employee-theme .room-card > button {
+  margin-top: auto;
+  border-radius: var(--preview-radius-pill);
+  min-height: var(--preview-control-height);
+  font-size: var(--preview-font-small);
+  font-weight: 500;
+}
+.employee-theme .room-card > button:not(:disabled) {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.employee-theme .room-card > button:not(:disabled):hover {
+  background: var(--brand-700);
+}
+.employee-theme .booking-card__actions button {
+  min-height: calc(var(--preview-space) * 8);
+  font-size: var(--preview-font-small);
+  border-radius: var(--preview-radius-pill);
+}
+.employee-theme .booking-card__time {
+  background: var(--panel-alt);
+  border: none;
+  border-radius: var(--preview-radius-control);
+}
+.employee-theme .booking-card__source,
+.employee-theme .booking-card__time-text { font-size: var(--preview-font-small); }
+.employee-theme input,
+.employee-theme [data-slot="select-trigger"] {
+  font-size: var(--preview-font-small);
+  border-radius: var(--preview-radius-control);
+}
+.employee-theme .booking-card__status--upcoming,
+.employee-theme .room-card__status--booked {
+  color: var(--brand-800);
+  background: var(--brand-50);
+}
+.employee-theme .room-card__amenity {
+  background: var(--panel-alt);
+  border-color: transparent;
+  font-size: var(--preview-font-small);
+}
+@media (max-width: 960px) {
+  .employee-theme { width: 100%; padding: calc(var(--preview-space) * 4); }
+}

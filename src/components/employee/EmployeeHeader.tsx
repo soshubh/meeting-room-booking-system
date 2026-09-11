@@ -4,14 +4,15 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { ClientAuthUser } from "@/lib/client-auth";
-import Logo from "@/components/ui/Logo.svg";
+import Logo from "@/components/ui/Logo.png";
 
 type EmployeeHeaderProps = {
   user: ClientAuthUser | null;
   onLogout: () => void;
+  showSearch?: boolean;
 };
 
-export function EmployeeHeader({ user, onLogout }: EmployeeHeaderProps) {
+export function EmployeeHeader({ user, onLogout, showSearch = true }: EmployeeHeaderProps) {
   const avatarLetter = (user?.name || user?.email || "U")
     .trim()
     .charAt(0)
@@ -36,33 +37,35 @@ export function EmployeeHeader({ user, onLogout }: EmployeeHeaderProps) {
       <div className="employee-navbar__brand">
         <Image
           src={Logo}
-          alt="MROS"
+          alt="GradRight"
           className="employee-navbar__brand-logo"
           priority
         />
       </div>
 
-      <div className="employee-navbar__search-wrap">
-        <svg
-          className="employee-navbar__search-icon"
-          width="14"
-          height="14"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          aria-hidden
-        >
-          <circle cx="11" cy="11" r="8" />
-          <path d="M21 21l-4.35-4.35" />
-        </svg>
-        <input
-          className="employee-navbar__search"
-          type="text"
-          placeholder="Search rooms, bookings..."
-          aria-label="Search"
-        />
-      </div>
+      {showSearch && (
+        <div className="employee-navbar__search-wrap">
+          <svg
+            className="employee-navbar__search-icon"
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            aria-hidden
+          >
+            <circle cx="11" cy="11" r="8" />
+            <path d="M21 21l-4.35-4.35" />
+          </svg>
+          <input
+            className="employee-navbar__search"
+            type="text"
+            placeholder="Search rooms, bookings..."
+            aria-label="Search"
+          />
+        </div>
+      )}
 
       <div
         className="employee-navbar__profile"
