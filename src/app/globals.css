@@ -145,6 +145,8 @@ select {
 }
 
 .employee-navbar__brand-logo {
+  object-fit: contain;
+  object-position: left center;
   width: auto;
   height: 32px;
   max-width: 160px;

@@ -26,7 +26,7 @@ import {
   SidebarMenuItem,
   SidebarTrigger,
 } from "@/components/ui/sidebar";
-import Logo from "@/components/ui/Logo.svg";
+import Logo from "@/components/ui/Logo.png";
 import { useAdminDashboard } from "@/hooks/use-admin-dashboard";
 
 const items = [
@@ -55,7 +55,7 @@ export function AdminSidebar() {
         <div className="a-sidebar__brand">
           <Image
             src={Logo}
-            alt="MROS"
+            alt="GradRight"
             className="a-sidebar__logo"
             priority
           />

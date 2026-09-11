@@ -14,7 +14,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import Logo from "@/components/ui/Logo.svg";
+import Logo from "@/components/ui/Logo.png";
 import {
   getAuthConfig,
   getCurrentUser,
@@ -82,7 +82,7 @@ export default function LoginPage() {
           <DialogHeader className="items-start px-4 pt-4 text-left">
             <Image
               src={Logo}
-              alt="MROS"
+              alt="GradRight"
               className="mb-3 h-6 w-auto"
               priority
             />

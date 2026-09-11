@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
-import Logo from "@/components/ui/Logo.svg";
+import Logo from "@/components/ui/Logo.png";
 
 type PublicInfoPageProps = {
   title: string;
@@ -21,7 +21,7 @@ export function PublicInfoPage({
     <main className="min-h-screen bg-[var(--bg)]">
       <div className="mx-auto w-full max-w-3xl px-6 py-10 sm:px-8 sm:py-12">
         <div className="mb-10 flex items-center justify-between gap-4">
-          <Image src={Logo} alt="MROS" className="h-7 w-auto" priority />
+          <Image src={Logo} alt="GradRight" className="h-7 w-auto" priority />
 
           <Button
             asChild

@@ -8,6 +8,7 @@ import { EmployeeHeader } from "@/components/employee/EmployeeHeader";
 import { Card, CardContent } from "@/components/ui/card";
 import { useEmployeeDashboard } from "@/hooks/use-employee-dashboard";
 import { useEmployeeSession } from "@/hooks/use-employee-session";
+import "@/app/employee-theme.css";
 
 export default function EmployeePage() {
   const { user, authLoading, logout } = useEmployeeSession();
@@ -15,7 +16,7 @@ export default function EmployeePage() {
 
   if (authLoading) {
     return (
-      <main className="shell app-shell minimal-app">
+      <main className="shell app-shell minimal-app employee-theme">
         <Card className="minimal-card">
           <CardContent className="pt-6">Loading...</CardContent>
         </Card>
@@ -24,8 +25,8 @@ export default function EmployeePage() {
   }
 
   return (
-    <main className="shell app-shell minimal-app employee-viewport">
-      <EmployeeHeader user={user} onLogout={() => void logout()} />
+    <main className="shell app-shell minimal-app employee-viewport employee-theme">
+      <EmployeeHeader showSearch={false} user={user} onLogout={() => void logout()} />
 
       <section className="workspace-grid employee-grid">
         <div className="workspace-main">
