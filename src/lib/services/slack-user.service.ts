@@ -352,18 +352,12 @@ export const syncSlackWorkspaceUsers = async (): Promise<SlackUserSyncResult> =>
   };
 };
 
-export const openSlackModal = async ({
+export const openSlackView = async ({
   triggerId,
-  title,
-  callbackId,
-  blocks,
-  privateMetadata,
+  view,
 }: {
   triggerId: string;
-  title: string;
-  callbackId: string;
-  blocks: Array<Record<string, unknown>>;
-  privateMetadata?: string;
+  view: Record<string, unknown>;
 }) => {
   const botToken = getSlackBotToken();
   const response = await fetch("https://slack.com/api/views.open", {
@@ -374,24 +368,7 @@ export const openSlackModal = async ({
     },
     body: JSON.stringify({
       trigger_id: triggerId,
-      view: {
-        type: "modal",
-        callback_id: callbackId,
-        title: {
-          type: "plain_text",
-          text: title.slice(0, 24),
-        },
-        submit: {
-          type: "plain_text",
-          text: "Continue",
-        },
-        close: {
-          type: "plain_text",
-          text: "Close",
-        },
-        private_metadata: privateMetadata ?? "",
-        blocks,
-      },
+      view,
     }),
   });
 
@@ -406,6 +383,44 @@ export const openSlackModal = async ({
   }
 
   return payload.view;
+};
+
+export const openSlackModal = async ({
+  triggerId,
+  title,
+  callbackId,
+  blocks,
+  privateMetadata,
+  submitLabel,
+}: {
+  triggerId: string;
+  title: string;
+  callbackId: string;
+  blocks: Array<Record<string, unknown>>;
+  privateMetadata?: string;
+  submitLabel?: string;
+}) => {
+  return openSlackView({
+    triggerId,
+    view: {
+      type: "modal",
+      callback_id: callbackId,
+      title: {
+        type: "plain_text",
+        text: title.slice(0, 24),
+      },
+      submit: {
+        type: "plain_text",
+        text: (submitLabel ?? "Continue").slice(0, 24),
+      },
+      close: {
+        type: "plain_text",
+        text: "Close",
+      },
+      private_metadata: privateMetadata ?? "",
+      blocks,
+    },
+  });
 };
 
 export const updateSlackModal = async ({
@@ -426,12 +441,16 @@ export const updateSlackModal = async ({
     },
     body: JSON.stringify({
       view_id: viewId,
-      hash,
+      ...(hash ? { hash } : {}),
       view,
     }),
   });
 
   const payload = (await response.json()) as { ok?: boolean; error?: string };
+
+  if (payload.error === "hash_conflict" && hash) {
+    return updateSlackModal({ viewId, view });
+  }
 
   if (!response.ok || !payload.ok) {
     throw new AppError(payload.error || "Failed to update Slack modal", 500);
